@@ -1,0 +1,1 @@
+# ClubHub API config

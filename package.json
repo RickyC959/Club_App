@@ -1,0 +1,21 @@
+{
+  "name": "clubhub-monorepo",
+  "private": true,
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "dev:web": "turbo run dev --filter=web",
+    "dev:mobile": "turbo run dev --filter=mobile",
+    "dev:api": "cd apps/api && uv run python manage.py runserver 0.0.0.0:8000",
+    "build": "turbo run build",
+    "typecheck": "pnpm --filter @clubhub/shared typecheck && pnpm --filter @clubhub/api-client typecheck && pnpm --filter web typecheck && pnpm --filter mobile typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "generate:api": "node scripts/generate-api.js"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.6.1",
+    "turbo": "^2.4.4",
+    "typescript": "^5.8.2"
+  },
+  "packageManager": "pnpm@12.3.4"
+}

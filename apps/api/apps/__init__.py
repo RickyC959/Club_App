@@ -1,0 +1,1 @@
+# ClubHub Django Apps

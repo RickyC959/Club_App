@@ -1,0 +1,578 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Modal,
+  ActivityIndicator,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import * as Linking from 'expo-linking';
+import { useAuth } from '../../lib/auth-context';
+import { apiClient } from '../../lib/api';
+
+export default function ProfileScreen() {
+  const router = useRouter();
+  const { user, logout, refreshUser } = useAuth();
+
+  const [hubs, setHubs] = useState<any[]>([]);
+  const [showHubModal, setShowHubModal] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [syncUrl, setSyncUrl] = useState('');
+
+  useEffect(() => {
+    async function loadHubs() {
+      try {
+        const res = await apiClient.GET('/hubs', {});
+        if (res.data) {
+          setHubs(res.data as any[]);
+        }
+      } catch (err) {
+        console.error('Failed loading hubs:', err);
+      }
+    }
+    loadHubs();
+  }, []);
+
+  useEffect(() => {
+    if (user?.calendar_sync_token) {
+      // In mobile, feed URL points to the backend
+      const base = process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
+      setSyncUrl(`${base}/events/calendar/feed/${user.calendar_sync_token}.ics`);
+    }
+  }, [user]);
+
+  const currentHub = hubs.find((h) => h.id === user?.active_hub_id) || hubs[0];
+
+  const handleSelectHub = async (hubId: string) => {
+    setShowHubModal(false);
+    try {
+      await apiClient.PATCH('/users/me', {
+        body: { active_hub_id: hubId },
+      });
+      await refreshUser();
+      Alert.alert('Hub Changed', 'Your active campus hub has been updated.');
+    } catch (err) {
+      console.error('Failed changing hub:', err);
+      Alert.alert('Error', 'Could not update your active hub.');
+    }
+  };
+
+  const handleOpenCalendar = () => {
+    if (!syncUrl) return;
+    // Replace http:// or https:// with webcal://
+    const webcalUrl = syncUrl.replace(/^https?:\/\//, 'webcal://');
+    Linking.openURL(webcalUrl).catch(() => {
+      Alert.alert(
+        'Calendar Feed URL',
+        `Copy this link into your calendar app:\n\n${syncUrl}`
+      );
+    });
+  };
+
+  const handleCopyFeed = () => {
+    setCopied(true);
+    setTimeout(() => setCopied(false), 3000);
+    Alert.alert(
+      'Calendar Sync URL',
+      `Add this URL as a subscription calendar:\n\n${syncUrl}`,
+      [{ text: 'OK' }]
+    );
+  };
+
+  const handleSignOut = () => {
+    Alert.alert('Sign Out', 'Are you sure you want to sign out of ClubHub?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: () => {
+          logout();
+          router.replace('/(onboarding)/auth');
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {/* User Header Card */}
+      <View style={styles.profileHeader}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>
+            {(user?.name || user?.email || 'U').substring(0, 2).toUpperCase()}
+          </Text>
+        </View>
+        <Text style={styles.userName}>{user?.name || 'ClubHub Explorer'}</Text>
+        <Text style={styles.userEmail}>{user?.email}</Text>
+        {user?.edu_email && (
+          <View style={styles.eduBadge}>
+            <Ionicons name="school" size={13} color="#38BDF8" />
+            <Text style={styles.eduBadgeText}>{user.edu_email}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Hub Switcher Row */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Active Hub</Text>
+        <TouchableOpacity
+          style={styles.cardRow}
+          activeOpacity={0.8}
+          onPress={() => setShowHubModal(true)}
+        >
+          <View style={styles.cardRowLeft}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="business" size={20} color="#818CF8" />
+            </View>
+            <View>
+              <Text style={styles.cardRowTitle}>{currentHub?.name || 'Boston University'}</Text>
+              <Text style={styles.cardRowSubtitle}>
+                {currentHub?.type === 'university' ? 'Campus Hub' : 'City Hub'} • Tap to switch
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#64748B" />
+        </TouchableOpacity>
+      </View>
+
+      {/* 1-TAP CALENDAR SYNC FEED */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Calendar Sync</Text>
+        <View style={styles.syncCard}>
+          <View style={styles.syncHeader}>
+            <View style={styles.syncIconContainer}>
+              <Ionicons name="calendar" size={24} color="#818CF8" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.syncTitle}>Live iCal Feed</Text>
+              <Text style={styles.syncSubtitle}>
+                Syncs all your RSVPs and followed club events automatically.
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.urlBox}>
+            <Text style={styles.urlText} numberOfLines={1} ellipsizeMode="middle">
+              {syncUrl || 'Generating feed URL...'}
+            </Text>
+          </View>
+
+          <View style={styles.syncActions}>
+            <TouchableOpacity
+              style={styles.syncBtnPrimary}
+              onPress={handleOpenCalendar}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="cloud-download-outline" size={16} color="#FFFFFF" />
+              <Text style={styles.syncBtnPrimaryText}>Subscribe on Device</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.syncBtnSecondary}
+              onPress={handleCopyFeed}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={copied ? 'checkmark' : 'copy-outline'}
+                size={16}
+                color="#818CF8"
+              />
+              <Text style={styles.syncBtnSecondaryText}>
+                {copied ? 'Copied' : 'Share URL'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* WEB STUDIO DESKTOP QR LOGIN */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Officer Tools</Text>
+        <TouchableOpacity
+          style={styles.cardRow}
+          activeOpacity={0.8}
+          onPress={() => router.push('/qr-scanner')}
+        >
+          <View style={styles.cardRowLeft}>
+            <View style={[styles.iconCircle, { backgroundColor: '#312E81' }]}>
+              <Ionicons name="qr-code-outline" size={20} color="#A5B4FC" />
+            </View>
+            <View>
+              <Text style={styles.cardRowTitle}>Scan QR for Web Studio</Text>
+              <Text style={styles.cardRowSubtitle}>
+                Instantly sign in on your laptop browser
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="scan-outline" size={20} color="#818CF8" />
+        </TouchableOpacity>
+      </View>
+
+      {/* INTEREST TAGS */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeaderBetween}>
+          <Text style={styles.sectionTitle}>Your Interests</Text>
+          <TouchableOpacity onPress={() => router.push('/(onboarding)/interests')}>
+            <Text style={styles.editLink}>Edit</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.tagsContainer}>
+          {(user?.interest_tags && user.interest_tags.length > 0) ? (
+            user.interest_tags.map((tag, idx) => (
+              <View key={idx} style={styles.tagBadge}>
+                <Text style={styles.tagText}>#{tag}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={styles.noTagsText}>No interests selected. Tap Edit to personalize.</Text>
+          )}
+        </View>
+      </View>
+
+      {/* SIGN OUT */}
+      <View style={styles.section}>
+        <TouchableOpacity
+          style={styles.signOutBtn}
+          onPress={handleSignOut}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="log-out-outline" size={18} color="#EF4444" />
+          <Text style={styles.signOutBtnText}>Sign Out</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.versionText}>ClubHub Mobile v1.0.0 (Build 42)</Text>
+
+      {/* Hub Switcher Modal */}
+      <Modal
+        visible={showHubModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowHubModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Campus Hub</Text>
+              <TouchableOpacity onPress={() => setShowHubModal(false)}>
+                <Ionicons name="close" size={22} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+
+            {hubs.map((hub) => {
+              const isSelected = hub.id === currentHub?.id;
+              return (
+                <TouchableOpacity
+                  key={hub.id}
+                  style={[styles.hubOption, isSelected && styles.hubOptionSelected]}
+                  onPress={() => handleSelectHub(hub.id)}
+                >
+                  <View>
+                    <Text style={[styles.hubOptionName, isSelected && styles.hubOptionNameSelected]}>
+                      {hub.name}
+                    </Text>
+                    <Text style={styles.hubOptionDomain}>{hub.email_domain || hub.slug}</Text>
+                  </View>
+                  {isSelected && <Ionicons name="checkmark" size={20} color="#818CF8" />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+  },
+  content: {
+    paddingBottom: 50,
+  },
+  profileHeader: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
+  },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#312E81',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#6366F1',
+    marginBottom: 12,
+  },
+  avatarText: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  userName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  userEmail: {
+    fontSize: 14,
+    color: '#94A3B8',
+    marginTop: 2,
+  },
+  eduBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginTop: 8,
+    gap: 6,
+  },
+  eduBadgeText: {
+    color: '#38BDF8',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  section: {
+    marginTop: 24,
+    paddingHorizontal: 16,
+  },
+  sectionHeaderBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#94A3B8',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  editLink: {
+    color: '#818CF8',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  cardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#1E293B',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  cardRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#0F172A',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardRowTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#F8FAFC',
+  },
+  cardRowSubtitle: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginTop: 2,
+  },
+  syncCard: {
+    backgroundColor: '#1E293B',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  syncHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  syncIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#312E81',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  syncTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  syncSubtitle: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  urlBox: {
+    backgroundColor: '#0F172A',
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  urlText: {
+    fontSize: 11,
+    fontFamily: 'Courier',
+    color: '#94A3B8',
+  },
+  syncActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  syncBtnPrimary: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#6366F1',
+    paddingVertical: 10,
+    borderRadius: 10,
+    gap: 6,
+  },
+  syncBtnPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  syncBtnSecondary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#818CF8',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    gap: 6,
+  },
+  syncBtnSecondaryText: {
+    color: '#818CF8',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tagBadge: {
+    backgroundColor: '#1E293B',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  tagText: {
+    color: '#A5B4FC',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  noTagsText: {
+    color: '#64748B',
+    fontSize: 13,
+  },
+  signOutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    borderRadius: 12,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.3)',
+    gap: 8,
+  },
+  signOutBtnText: {
+    color: '#EF4444',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  versionText: {
+    textAlign: 'center',
+    color: '#475569',
+    fontSize: 11,
+    marginTop: 32,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#1E293B',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  hubOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#334155',
+  },
+  hubOptionSelected: {
+    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    paddingHorizontal: 8,
+    borderRadius: 8,
+  },
+  hubOptionName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#F8FAFC',
+  },
+  hubOptionNameSelected: {
+    color: '#818CF8',
+  },
+  hubOptionDomain: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginTop: 2,
+  },
+});
