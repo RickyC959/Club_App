@@ -1,10 +1,23 @@
-import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider } from '../lib/auth-context';
+import { AuthProvider, useAuth } from '../lib/auth-context';
 
-export default function RootLayout() {
+function RootNavigator() {
+  const { user, isLoading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) return;
+    const inOnboarding = segments[0] === '(onboarding)';
+    if (!user && !inOnboarding) {
+      router.replace('/(onboarding)/auth');
+    }
+  }, [user, isLoading, segments, router]);
+
   return (
-    <AuthProvider>
+    <>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -21,6 +34,14 @@ export default function RootLayout() {
         <Stack.Screen name="create-event" options={{ title: 'Create Event', presentation: 'modal' }} />
         <Stack.Screen name="qr-scanner" options={{ title: 'Scan QR', presentation: 'modal' }} />
       </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootNavigator />
     </AuthProvider>
   );
 }

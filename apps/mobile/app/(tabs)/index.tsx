@@ -30,6 +30,11 @@ export default function CalendarScreen() {
   const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   const loadCalendar = async () => {
+    if (!user) {
+      setEvents([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiClient.GET('/me/calendar', {
@@ -47,7 +52,7 @@ export default function CalendarScreen() {
 
   useEffect(() => {
     loadCalendar();
-  }, [mode]);
+  }, [mode, user]);
 
   const handleUpdateRsvp = async (eventId: string, rsvp_status: 'going' | 'interested' | 'none', is_hidden = false) => {
     try {

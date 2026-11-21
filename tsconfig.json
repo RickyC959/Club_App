@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@clubhub/shared": ["packages/shared/src"],
+      "@clubhub/api-client": ["packages/api-client/src"],
+      "@clubhub/tsconfig/*": ["packages/tsconfig/*"]
+    }
+  },
+  "files": [],
+  "include": [],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/api-client" },
+    { "path": "./apps/web" },
+    { "path": "./apps/mobile" }
+  ]
+}

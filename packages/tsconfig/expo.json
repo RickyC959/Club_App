@@ -1,7 +1,14 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "expo/tsconfig.base",
+  "extends": "./base.json",
   "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["DOM", "ESNext"],
+    "allowJs": true,
+    "jsx": "react-native",
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "strict": true,
     "declaration": false,
     "declarationMap": false

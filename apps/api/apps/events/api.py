@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.http import HttpResponse
 from django.db import transaction
 from django.db.models import Q
-from ninja import Router, Schema
+from ninja import Router, Schema, Status
 from ninja.errors import HttpError
 from config.auth import AuthBearer, OptionalAuthBearer
 from .models import Event, EventHost, EventState, EventAnnouncement
@@ -156,10 +156,15 @@ def _format_event_payload(event: Event, user: Optional[User]) -> dict:
         user_state = event.user_states.filter(user=user).first()
         for h in hosts_list:
             if h.club.memberships.filter(user=user, role__in=['officer', 'owner']).exists():
-                user_host_role = h.role
-                if h.role == 'primary' or (h.role == 'co_host' and h.status == 'accepted' and h.can_edit):
+                if h.role == 'primary':
+                    user_host_role = 'primary'
                     can_edit = True
-                break
+                    break
+                elif h.role == 'co_host' and h.status == 'accepted':
+                    if user_host_role is None:
+                        user_host_role = 'co_host'
+                    if h.can_edit:
+                        can_edit = True
         if user.is_staff or event.created_by_id == user.id:
             can_edit = True
 
@@ -326,7 +331,7 @@ def create_event(request, data: CreateEventRequest):
                             invited_by=user,
                         )
 
-    return 201, _format_event_payload(event, user)
+    return Status(201, _format_event_payload(event, user))
 
 @router.post('/events/bulk-recurring', response={201: List[EventWithDetailsSchema]}, auth=AuthBearer())
 def create_bulk_recurring_events(request, data: BulkRecurringRequest):
@@ -390,7 +395,7 @@ def create_bulk_recurring_events(request, data: BulkRecurringRequest):
                             )
             created_events.append(event)
 
-    return 201, [_format_event_payload(ev, user) for ev in created_events]
+    return Status(201, [_format_event_payload(ev, user) for ev in created_events])
 
 @router.get('/events/{event_id}', response=EventWithDetailsSchema, auth=OptionalAuthBearer())
 def get_event(request, event_id: uuid.UUID):
@@ -482,6 +487,9 @@ def invite_co_host(request, event_id: uuid.UUID, data: InviteCoHostRequest):
             raise HttpError(403, 'Only the primary host can invite co-hosts')
 
     co_club = get_object_or_404(Club, id=data.club_id)
+    if primary_host and primary_host.club_id == co_club.id:
+        raise HttpError(400, 'Cannot invite the primary host club as a co-host')
+
     host, created = EventHost.objects.get_or_create(
         event=event,
         club=co_club,
@@ -493,11 +501,13 @@ def invite_co_host(request, event_id: uuid.UUID, data: InviteCoHostRequest):
         }
     )
     if not created:
+        if host.role == 'primary':
+            raise HttpError(400, 'Cannot invite the primary host club as a co-host')
         host.status = 'pending'
         host.can_edit = data.can_edit
         host.save()
 
-    return 201, {
+    return Status(201, {
         'id': host.id,
         'event_id': event.id,
         'club': {
@@ -511,7 +521,7 @@ def invite_co_host(request, event_id: uuid.UUID, data: InviteCoHostRequest):
         'role': host.role,
         'status': host.status,
         'can_edit': host.can_edit,
-    }
+    })
 
 @router.patch('/events/{event_id}/hosts/{club_id}', response=EventHostSchema, auth=AuthBearer())
 def update_host_status(request, event_id: uuid.UUID, club_id: uuid.UUID, data: UpdateHostRequest):
@@ -575,7 +585,7 @@ def list_attendees(request, event_id: uuid.UUID):
     event = get_object_or_404(Event, id=event_id)
     user = request.auth
     # Check if officer of any host club
-    is_officer = event.hosts.filter(club__memberships__user=user, club__memberships__role__in=['officer', 'owner']).exists()
+    is_officer = event.hosts.filter(status='accepted', club__memberships__user=user, club__memberships__role__in=['officer', 'owner']).exists()
     if not is_officer and not user.is_staff and event.created_by_id != user.id:
         raise HttpError(403, 'Only club officers can view attendees roster')
 
@@ -596,7 +606,7 @@ def list_attendees(request, event_id: uuid.UUID):
 def export_attendees_csv(request, event_id: uuid.UUID):
     event = get_object_or_404(Event, id=event_id)
     user = request.auth
-    is_officer = event.hosts.filter(club__memberships__user=user, club__memberships__role__in=['officer', 'owner']).exists()
+    is_officer = event.hosts.filter(status='accepted', club__memberships__user=user, club__memberships__role__in=['officer', 'owner']).exists()
     if not is_officer and not user.is_staff and event.created_by_id != user.id:
         raise HttpError(403, 'Unauthorized')
 
@@ -625,7 +635,7 @@ def checkin_attendee(request, event_id: uuid.UUID, data: Optional[CheckInRequest
 
     if data and data.user_id:
         # Officer manual check-in
-        is_officer = event.hosts.filter(club__memberships__user=caller, club__memberships__role__in=['officer', 'owner']).exists()
+        is_officer = event.hosts.filter(status='accepted', club__memberships__user=caller, club__memberships__role__in=['officer', 'owner']).exists()
         if not is_officer and not caller.is_staff:
             raise HttpError(403, 'Only officers can manually check in other users')
         target_user = get_object_or_404(User, id=data.user_id)
@@ -691,11 +701,11 @@ def create_announcement(request, event_id: uuid.UUID, data: CreateAnnouncementRe
         except Exception:
             pass # Non-blocking push send
 
-    return 201, {
+    return Status(201, {
         'id': announcement.id,
         'event_id': event.id,
         'author_id': user.id,
         'author_name': user.name,
         'message': announcement.message,
         'sent_at': announcement.sent_at,
-    }
+    })

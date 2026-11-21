@@ -13,9 +13,10 @@ config.watchFolders = [monorepoRoot];
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),
   path.resolve(monorepoRoot, 'node_modules'),
+  path.resolve(monorepoRoot, 'node_modules/.pnpm/node_modules'),
 ];
 
-// 3. Force Metro to resolve (sub)dependencies only from the nodeModulesPaths
-config.resolver.disableHierarchicalLookup = true;
+// 3. Support pnpm's symlinked .pnpm virtual store (do NOT set disableHierarchicalLookup: true with pnpm)
+config.resolver.unstable_enableSymlinks = true;
 
 module.exports = config;

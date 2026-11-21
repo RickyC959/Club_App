@@ -42,7 +42,7 @@ export default function ProfileScreen() {
     if (user?.calendar_sync_token) {
       // In mobile, feed URL points to the backend
       const base = process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
-      setSyncUrl(`${base}/events/calendar/feed/${user.calendar_sync_token}.ics`);
+      setSyncUrl(`${base}/calendar/${user.calendar_sync_token}.ics`);
     }
   }, [user]);
 
