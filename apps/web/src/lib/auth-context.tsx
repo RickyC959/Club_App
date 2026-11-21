@@ -6,6 +6,7 @@ import { apiClient, setAuthToken, removeAuthToken, getStoredUser } from './api';
 interface User {
   id: string;
   email: string;
+  edu_email?: string | null;
   name: string;
   avatar_url?: string | null;
   active_hub_id?: string | null;
