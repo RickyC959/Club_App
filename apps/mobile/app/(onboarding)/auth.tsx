@@ -11,6 +11,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../lib/auth-context';
 
 export default function AuthScreen() {
@@ -19,6 +20,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [eduEmail, setEduEmail] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -27,9 +29,13 @@ export default function AuthScreen() {
       setErrorMsg('Please enter an email address');
       return;
     }
+    if (!ageConfirmed) {
+      setErrorMsg('You must certify that you are at least 13 years old to continue.');
+      return;
+    }
     setLoading(true);
     setErrorMsg('');
-    const ok = await login(email, name || undefined, eduEmail || undefined);
+    const ok = await login(email, name || undefined, eduEmail || undefined, true);
     setLoading(false);
     if (ok) {
       router.replace('/(onboarding)/interests');
@@ -41,7 +47,7 @@ export default function AuthScreen() {
   const handleQuickDemo = async (demoEmail: string, demoName: string, demoEdu: string) => {
     setLoading(true);
     setErrorMsg('');
-    const ok = await login(demoEmail, demoName, demoEdu);
+    const ok = await login(demoEmail, demoName, demoEdu, true);
     setLoading(false);
     if (ok) {
       router.replace('/(onboarding)/interests');
@@ -103,6 +109,23 @@ export default function AuthScreen() {
               onChangeText={setName}
             />
           </View>
+
+          {/* Age Gate & Legal Certification */}
+          <TouchableOpacity
+            style={styles.ageGateRow}
+            activeOpacity={0.8}
+            onPress={() => {
+              setAgeConfirmed(!ageConfirmed);
+              if (!ageConfirmed) setErrorMsg('');
+            }}
+          >
+            <View style={[styles.checkbox, ageConfirmed && styles.checkboxChecked]}>
+              {ageConfirmed && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+            </View>
+            <Text style={styles.ageGateText}>
+              I certify that I am at least 13 years of age and agree to the ClubHub Terms & Privacy Policy.
+            </Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.primaryButton, loading && styles.buttonDisabled]}
@@ -268,5 +291,32 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#818CF8',
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  ageGateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#475569',
+    backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: '#4F46E5',
+    borderColor: '#4F46E5',
+  },
+  ageGateText: {
+    fontSize: 12,
+    color: '#94A3B8',
+    flex: 1,
+    lineHeight: 16,
   },
 });

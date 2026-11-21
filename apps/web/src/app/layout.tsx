@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { AuthProvider } from '@/lib/auth-context';
+import { ConsentBanner } from '@/components/consent-banner';
 
 export const metadata: Metadata = {
   title: 'ClubHub — University & City Club Life',
@@ -20,7 +21,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <ConsentBanner />
+        </AuthProvider>
       </body>
     </html>
   );

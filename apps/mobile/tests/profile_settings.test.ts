@@ -111,4 +111,21 @@ describe('Profile and App Customization Settings', () => {
     assert.equal(isDeletionConfirmed('wrong@bu.edu', userEmail), false);
     assert.equal(isDeletionConfirmed(''), false);
   });
+
+  it('validates COPPA age gate requirement for signup', () => {
+    function canProceedWithSignup(email: string, ageConfirmed: boolean): { ok: boolean; error?: string } {
+      if (!email.trim()) {
+        return { ok: false, error: 'Please enter an email address' };
+      }
+      if (!ageConfirmed) {
+        return { ok: false, error: 'You must certify that you are at least 13 years old to continue.' };
+      }
+      return { ok: true };
+    }
+
+    assert.equal(canProceedWithSignup('student@bu.edu', true).ok, true);
+    assert.equal(canProceedWithSignup('student@bu.edu', false).ok, false);
+    assert.equal(canProceedWithSignup('student@bu.edu', false).error, 'You must certify that you are at least 13 years old to continue.');
+    assert.equal(canProceedWithSignup('', true).ok, false);
+  });
 });

@@ -322,6 +322,10 @@ export default function ProfileScreen() {
               </Text>
             </TouchableOpacity>
           </View>
+          {/* Continuous Subscription Disclosure (FTC & California ARL) */}
+          <Text style={styles.syncDisclosures}>
+            Continuous Subscription: Synchronizes RSVP'd events continuously to your calendar app. Free campus tier ($0.00). Cancel or revoke anytime in Danger Zone below.
+          </Text>
         </View>
       </View>
 
@@ -1386,5 +1390,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+  syncDisclosures: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 8,
+    lineHeight: 15,
   },
 });

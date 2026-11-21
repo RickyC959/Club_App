@@ -143,13 +143,16 @@ export default async function ClubDetailPage({ params }: Props) {
             </div>
           </div>
 
-          <div className="shrink-0 flex flex-col gap-2">
+          <div className="shrink-0 flex flex-col items-center sm:items-end gap-1.5">
             <Link
               href="/login"
               className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold text-white text-xs shadow-lg shadow-indigo-600/20 transition text-center"
             >
               + Follow Club
             </Link>
+            <p className="text-[10px] text-slate-400 text-center sm:text-right max-w-xs leading-tight">
+              <strong>Continuous Updates:</strong> Following syncs scheduled events to your feed automatically. Unfollow anytime without fees.
+            </p>
           </div>
         </div>
       </div>

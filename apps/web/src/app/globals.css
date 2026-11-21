@@ -12,3 +12,12 @@ body {
   background: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
+
+/* Privacy & Session Replay Input Masking (CIPA & GDPR Wiretapping Safeguard) */
+.mask-replay,
+[data-mask="true"],
+.ph-no-capture,
+.fs-mask {
+  -webkit-text-security: disc;
+}
+

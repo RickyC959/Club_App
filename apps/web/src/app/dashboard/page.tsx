@@ -392,32 +392,39 @@ function DashboardContent() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <a
-                href={webcalUrl}
-                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition flex items-center gap-1.5 shadow-sm"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Subscribe on Laptop</span>
-              </a>
+            <div className="flex flex-col sm:items-end gap-1.5">
+              <div className="flex items-center gap-2">
+                <a
+                  href={webcalUrl}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition flex items-center gap-1.5 shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Subscribe on Laptop</span>
+                </a>
 
-              <button
-                type="button"
-                onClick={handleCopySyncUrl}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 transition flex items-center gap-1.5"
-              >
-                {copiedSyncUrl ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy iCal Link</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleCopySyncUrl}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 transition flex items-center gap-1.5"
+                >
+                  {copiedSyncUrl ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy iCal Link</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* FTC / ARL Automatic Renewal & Continuous Subscription Terms */}
+              <p className="text-[10px] text-slate-400 text-left sm:text-right max-w-xs leading-tight">
+                <strong>Continuous Subscription:</strong> Syncs events automatically until revoked. Free plan ($0.00/yr). Cancel anytime in Account Settings or delete your account with 1-click.
+              </p>
             </div>
           </div>
         </div>

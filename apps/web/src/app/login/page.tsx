@@ -15,6 +15,8 @@ function LoginForm() {
   const { user, login, managedClubs } = useAuth();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [ageError, setAgeError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [qrToken, setQrToken] = useState<string | null>(null);
   const [qrStatus, setQrStatus] = useState<'loading' | 'pending' | 'approved' | 'expired'>('loading');
@@ -94,8 +96,13 @@ function LoginForm() {
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
+    if (!ageConfirmed) {
+      setAgeError(true);
+      return;
+    }
+    setAgeError(false);
     setLoading(true);
-    const ok = await login(email, name || undefined);
+    const ok = await login(email, name || undefined, true);
     setLoading(false);
     if (ok) {
       // The useEffect on user change will handle navigation
@@ -104,7 +111,7 @@ function LoginForm() {
 
   const handleQuickDemo = async (demoEmail: string, demoName: string) => {
     setLoading(true);
-    const ok = await login(demoEmail, demoName);
+    const ok = await login(demoEmail, demoName, true);
     setLoading(false);
   };
 
@@ -164,6 +171,37 @@ function LoginForm() {
                   placeholder="Alex Rivera"
                   className="w-full px-4 py-2.5 rounded-lg bg-slate-800/80 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white placeholder-slate-500 text-sm outline-none transition"
                 />
+              </div>
+
+              {/* Legal Age Gate & Terms Certification */}
+              <div className="pt-1 pb-1">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => {
+                      setAgeConfirmed(e.target.checked);
+                      if (e.target.checked) setAgeError(false);
+                    }}
+                    className="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-900 cursor-pointer"
+                  />
+                  <span className="text-xs text-slate-300 leading-tight">
+                    I certify that I am at least 13 years of age and agree to the{' '}
+                    <Link href="/terms" className="text-indigo-400 hover:underline" target="_blank">
+                      Terms of Service
+                    </Link>{' '}
+                    and{' '}
+                    <Link href="/privacy" className="text-indigo-400 hover:underline" target="_blank">
+                      Privacy Policy
+                    </Link>.
+                  </span>
+                </label>
+                {ageError && (
+                  <p className="text-[11px] text-rose-400 mt-1.5 font-medium flex items-center gap-1">
+                    <span>⚠️</span>
+                    <span>You must certify that you are at least 13 years of age to continue.</span>
+                  </p>
+                )}
               </div>
 
               <button

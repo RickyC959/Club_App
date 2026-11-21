@@ -606,23 +606,36 @@ function HomeContent() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950 py-8 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-300">ClubHub</span>
-            <span>• Built for University & City Communities</span>
+      <footer className="border-t border-slate-800/80 bg-slate-950 py-10 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-slate-300">ClubHub, Inc.</span>
+              <span>• Calendar-First Student Engagement</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link href="/terms" className="hover:text-slate-300 transition">
+                Terms of Service
+              </Link>
+              <Link href="/privacy" className="hover:text-slate-300 transition">
+                Privacy Policy
+              </Link>
+              <Link href="/dmca" className="hover:text-slate-300 transition">
+                DMCA Copyright
+              </Link>
+              <Link href="/login" className="hover:text-slate-300 transition">
+                Sign In
+              </Link>
+              <Link href="/studio" className="hover:text-slate-300 transition">
+                Officer Studio
+              </Link>
+            </div>
           </div>
 
-          <div className="flex items-center gap-6">
-            <Link href="/login" className="hover:text-slate-300 transition">
-              Sign In
-            </Link>
-            <Link href="/studio" className="hover:text-slate-300 transition">
-              Officer Studio
-            </Link>
-            <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:text-slate-300 transition">
-              GitHub
-            </a>
+          <div className="pt-4 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-600">
+            <p>100 Bay State Road, Boston, MA 02215, United States • support@clubhub.app</p>
+            <p>© {new Date().getFullYear()} ClubHub, Inc. All rights reserved.</p>
           </div>
         </div>
       </footer>

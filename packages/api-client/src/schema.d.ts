@@ -125,6 +125,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/unsubscribe/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** Unsubscribe By Token */
+        get: operations["apps_users_api_unsubscribe_by_token"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hubs": {
         parameters: {
             query?: never;
@@ -538,6 +557,10 @@ export interface components {
              * Format: uuid
              */
             calendar_sync_token: string;
+            /** Age Confirmed */
+            age_confirmed?: boolean;
+            /** Marketing Emails Subscribed */
+            marketing_emails_subscribed?: boolean;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -547,6 +570,8 @@ export interface components {
             edu_email?: string | null;
             /** Name */
             name?: string | null;
+            /** Age Confirmed */
+            age_confirmed?: boolean | null;
         };
         /** SSORequest */
         SSORequest: {
@@ -592,6 +617,8 @@ export interface components {
             interest_tags?: string[] | null;
             /** Active Hub Id */
             active_hub_id?: string | null;
+            /** Marketing Emails Subscribed */
+            marketing_emails_subscribed?: boolean | null;
         };
         /** PushTokenRequest */
         PushTokenRequest: {
@@ -602,6 +629,13 @@ export interface components {
         DeleteAccountRequest: {
             /** Confirmation */
             confirmation: string;
+        };
+        /** UnsubscribeResponse */
+        UnsubscribeResponse: {
+            /** Success */
+            success: boolean;
+            /** Message */
+            message: string;
         };
         /** HubSchema */
         HubSchema: {
@@ -1483,6 +1517,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    apps_users_api_unsubscribe_by_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeResponse"];
+                };
             };
         };
     };

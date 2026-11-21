@@ -610,4 +610,76 @@ def test_delete_account_reassigns_created_events(api_client, officer_user, prima
     event.refresh_from_db()
     assert event.created_by == co_officer
 
+@pytest.mark.django_db
+def test_login_age_gate_rejection(api_client):
+    """Test POST /auth/login rejects sign up when user states they are under 13"""
+    res = api_client.post(
+        '/api/v1/auth/login',
+        data={
+            'email': 'underage@bu.edu',
+            'name': 'Underage Student',
+            'age_confirmed': False,
+        },
+        content_type='application/json',
+    )
+    assert res.status_code == 400
+    assert "at least 13 years of age" in res.json()['detail']
+    assert not User.objects.filter(email='underage@bu.edu').exists()
+
+@pytest.mark.django_db
+def test_login_age_gate_success(api_client):
+    """Test POST /auth/login succeeds and records age_confirmed=True"""
+    res = api_client.post(
+        '/api/v1/auth/login',
+        data={
+            'email': 'verified_age@bu.edu',
+            'name': 'Adult Student',
+            'age_confirmed': True,
+        },
+        content_type='application/json',
+    )
+    assert res.status_code == 200
+    user = User.objects.get(email='verified_age@bu.edu')
+    assert user.age_confirmed is True
+    assert user.marketing_emails_subscribed is True
+
+@pytest.mark.django_db
+def test_email_unsubscribe_flow(api_client, member_user):
+    """Test GET /users/unsubscribe/{token} unregisters user from marketing mailings (CAN-SPAM)"""
+    assert member_user.marketing_emails_subscribed is True
+
+    res = api_client.get(f"/api/v1/users/unsubscribe/{member_user.calendar_sync_token}")
+    assert res.status_code == 200
+    assert res.json()['success'] is True
+
+    member_user.refresh_from_db()
+    assert member_user.marketing_emails_subscribed is False
+
+def test_can_spam_email_compliance_generator():
+    """Verify generated emails strictly contain physical postal address, unsubscribe URL, and RFC 8058 headers"""
+    from config.emails import create_compliant_email, POSTAL_ADDRESS_LINE
+
+    test_token = "11111111-2222-3333-4444-555555555555"
+    email = create_compliant_email(
+        subject="Important Campus Event Announcement",
+        recipient_email="student@bu.edu",
+        body_text="Hi Alex, here is your club update.",
+        calendar_sync_token=test_token,
+    )
+
+    # 1. Plaintext body checks
+    assert POSTAL_ADDRESS_LINE in email.body
+    assert f"/unsubscribe?token={test_token}" in email.body
+
+    # 2. HTML alternative body checks
+    html_content = [content for content, mime in email.alternatives if mime == 'text/html'][0]
+    assert POSTAL_ADDRESS_LINE in html_content
+    assert f"/unsubscribe?token={test_token}" in html_content
+
+    # 3. RFC 8058 List-Unsubscribe Header checks
+    assert 'List-Unsubscribe' in email.extra_headers
+    assert f"/unsubscribe?token={test_token}" in email.extra_headers['List-Unsubscribe']
+    assert email.extra_headers['List-Unsubscribe-Post'] == 'List-Unsubscribe=One-Click'
+
+
 

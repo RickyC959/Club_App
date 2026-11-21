@@ -17,6 +17,7 @@ class LoginRequest(Schema):
     email: str
     edu_email: Optional[str] = None
     name: Optional[str] = None
+    age_confirmed: Optional[bool] = None
 
 class SSORequest(Schema):
     provider: str
@@ -33,6 +34,8 @@ class UserSchema(Schema):
     interest_tags: List[str]
     active_hub_id: Optional[uuid.UUID] = None
     calendar_sync_token: uuid.UUID
+    age_confirmed: bool = False
+    marketing_emails_subscribed: bool = True
 
     @staticmethod
     def resolve_active_hub_id(obj):
@@ -47,12 +50,17 @@ class UpdateUserRequest(Schema):
     avatar_url: Optional[str] = None
     interest_tags: Optional[List[str]] = None
     active_hub_id: Optional[uuid.UUID] = None
+    marketing_emails_subscribed: Optional[bool] = None
 
 class PushTokenRequest(Schema):
     expo_push_token: str
 
 class DeleteAccountRequest(Schema):
     confirmation: str
+
+class UnsubscribeResponse(Schema):
+    success: bool
+    message: str
 
 class QRSessionResponse(Schema):
     session_token: uuid.UUID
@@ -78,17 +86,24 @@ def _match_and_assign_hub(user: User, email: str, edu_email: Optional[str] = Non
 @router.post('/auth/login', response=AuthResponse, auth=None)
 def login(request, data: LoginRequest):
     email = data.email.strip().lower()
+
+    if data.age_confirmed is False:
+        raise HttpError(400, "You must certify that you are at least 13 years of age to sign up.")
+
     user, created = User.objects.get_or_create(
         email=email,
         defaults={
             'name': data.name or email.split('@')[0].capitalize(),
             'edu_email': data.edu_email.strip().lower() if data.edu_email else None,
+            'age_confirmed': bool(data.age_confirmed),
         }
     )
     if data.name and not user.name:
         user.name = data.name
     if data.edu_email and not user.edu_email:
         user.edu_email = data.edu_email.strip().lower()
+    if data.age_confirmed is not None:
+        user.age_confirmed = data.age_confirmed
 
     if not user.active_hub:
         _match_and_assign_hub(user, user.email, user.edu_email)
@@ -167,6 +182,8 @@ def update_current_user(request, data: UpdateUserRequest):
     if data.active_hub_id is not None:
         hub = get_object_or_404(Hub, id=data.active_hub_id)
         user.active_hub = hub
+    if data.marketing_emails_subscribed is not None:
+        user.marketing_emails_subscribed = data.marketing_emails_subscribed
     user.save()
     return user
 
@@ -225,3 +242,35 @@ def delete_current_user(request, data: DeleteAccountRequest):
         user.delete()
 
     return HttpResponse(status=204)
+
+@router.get('/users/unsubscribe/{token}', response=UnsubscribeResponse, auth=None)
+def unsubscribe_by_token(request, token: uuid.UUID):
+    user = User.objects.filter(calendar_sync_token=token).first()
+    if not user:
+        raise HttpError(404, "Invalid unsubscribe token.")
+    user.marketing_emails_subscribed = False
+    user.save(update_fields=['marketing_emails_subscribed'])
+    return {
+        'success': True,
+        'message': f"You ({user.email}) have been successfully unsubscribed from marketing emails."
+    }
+
+@router.post('/users/unsubscribe', response=UnsubscribeResponse, auth=None)
+def unsubscribe_email(request, email: Optional[str] = None, token: Optional[uuid.UUID] = None):
+    user = None
+    if token:
+        user = User.objects.filter(calendar_sync_token=token).first()
+    elif email:
+        user = User.objects.filter(email=email.strip().lower()).first()
+    elif request.auth:
+        user = request.auth
+
+    if not user:
+        raise HttpError(404, "User account not found.")
+
+    user.marketing_emails_subscribed = False
+    user.save(update_fields=['marketing_emails_subscribed'])
+    return {
+        'success': True,
+        'message': f"Successfully unsubscribed {user.email} from marketing emails."
+    }

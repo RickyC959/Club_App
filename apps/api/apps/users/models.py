@@ -37,6 +37,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     calendar_sync_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
     expo_push_token = models.CharField(max_length=255, null=True, blank=True)
+    age_confirmed = models.BooleanField(default=False)
+    marketing_emails_subscribed = models.BooleanField(default=True)
 
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)

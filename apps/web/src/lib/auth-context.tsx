@@ -12,6 +12,8 @@ interface User {
   active_hub_id?: string | null;
   calendar_sync_token: string;
   interest_tags: string[];
+  age_confirmed?: boolean;
+  marketing_emails_subscribed?: boolean;
 }
 
 interface ClubSummary {
@@ -28,7 +30,7 @@ interface AuthContextType {
   token: string | null;
   managedClubs: ClubSummary[];
   isLoading: boolean;
-  login: (email: string, name?: string) => Promise<boolean>;
+  login: (email: string, name?: string, ageConfirmed?: boolean) => Promise<boolean>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   refreshManagedClubs: () => Promise<void>;
@@ -97,10 +99,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [token]);
 
-  const login = async (email: string, name?: string): Promise<boolean> => {
+  const login = async (email: string, name?: string, ageConfirmed?: boolean): Promise<boolean> => {
     try {
       const res = await apiClient.POST('/auth/login', {
-        body: { email, name: name || undefined },
+        body: { email, name: name || undefined, age_confirmed: ageConfirmed },
       });
       const data = res.data as any;
       if (data && data.token) {
