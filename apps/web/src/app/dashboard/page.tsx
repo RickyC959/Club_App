@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
+import { WebCalendarView } from '@/components/web-calendar-view';
 import { useAuth } from '@/lib/auth-context';
 import { apiClient } from '@/lib/api';
 import { PERKS, formatCoHostLabel } from '@clubhub/shared';
@@ -26,6 +27,8 @@ import {
   Heart,
   Globe,
   Radio,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 
 interface EventItem {
@@ -79,6 +82,7 @@ function DashboardContent() {
   const [loadingData, setLoadingData] = useState(true);
 
   const [scheduleFilter, setScheduleFilter] = useState<'upcoming' | 'past'>('upcoming');
+  const [scheduleViewType, setScheduleViewType] = useState<'calendar' | 'cards'>('calendar');
   const [feedFilter, setFeedFilter] = useState<'all' | 'food' | 'career' | 'social'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -424,34 +428,66 @@ function DashboardContent() {
         {/* TAB 1: MY SCHEDULE */}
         {activeTab === 'schedule' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            {/* View Mode Toggle & Sub-filters */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setScheduleFilter('upcoming')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                    scheduleFilter === 'upcoming' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  onClick={() => setScheduleViewType('calendar')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                    scheduleViewType === 'calendar'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Upcoming Events
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>Interactive Calendar</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setScheduleFilter('past')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                    scheduleFilter === 'past' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  onClick={() => setScheduleViewType('cards')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                    scheduleViewType === 'cards'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Past History
+                  <List className="w-3.5 h-3.5" />
+                  <span>Agenda Cards</span>
                 </button>
               </div>
 
-              <span className="text-xs text-slate-500">
-                {filteredSchedule.length} {scheduleFilter === 'upcoming' ? 'upcoming' : 'past'} events
-              </span>
+              {scheduleViewType === 'cards' ? (
+                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setScheduleFilter('upcoming')}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                      scheduleFilter === 'upcoming' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Upcoming ({scheduleEvents.filter(ev => new Date(ev.end_time) >= new Date()).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScheduleFilter('past')}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                      scheduleFilter === 'past' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Past History
+                  </button>
+                </div>
+              ) : (
+                <span className="text-xs text-slate-500">
+                  Month, Week & Agenda views with 1-click RSVP
+                </span>
+              )}
             </div>
 
-            {loadingData ? (
+            {scheduleViewType === 'calendar' ? (
+              <WebCalendarView initialEvents={scheduleEvents} mode="dashboard" />
+            ) : loadingData ? (
               <div className="py-16 text-center text-xs text-slate-400">Loading your schedule...</div>
             ) : filteredSchedule.length === 0 ? (
               <div className="py-16 text-center rounded-2xl border border-slate-800 bg-slate-900/40 p-8 space-y-3">

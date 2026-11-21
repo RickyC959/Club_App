@@ -156,6 +156,18 @@ export function Navbar() {
             Explore
           </Link>
 
+          <Link
+            href="/calendar"
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+              pathname?.startsWith('/calendar')
+                ? 'text-indigo-400 bg-indigo-500/10'
+                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+            Calendar
+          </Link>
+
           {user && (
             <Link
               href="/dashboard"
@@ -289,6 +301,13 @@ export function Navbar() {
             className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
           >
             Explore Events & Clubs
+          </Link>
+          <Link
+            href="/calendar"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+          >
+            Campus Calendar
           </Link>
           {user && (
             <Link
