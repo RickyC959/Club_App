@@ -9,12 +9,13 @@ import {
   Modal,
   ActivityIndicator,
   Switch,
+  RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { useAuth } from '../../lib/auth-context';
-import { apiClient } from '../../lib/api';
+import { apiClient, getApiBaseUrl } from '../../lib/api';
 import {
   getAppSettings,
   saveAppSettings,
@@ -25,13 +26,15 @@ import {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout, refreshUser, isLoading } = useAuth();
 
   const [hubs, setHubs] = useState<any[]>([]);
+  const [loadingHubs, setLoadingHubs] = useState(false);
   const [showHubModal, setShowHubModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [syncUrl, setSyncUrl] = useState('');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     async function loadSettings() {
@@ -50,27 +53,47 @@ export default function ProfileScreen() {
     }
   };
 
-  useEffect(() => {
-    async function loadHubs() {
-      try {
-        const res = await apiClient.GET('/hubs', {});
-        if (res.data) {
-          setHubs(res.data as any[]);
-        }
-      } catch (err) {
-        console.error('Failed loading hubs:', err);
+  const loadHubs = async () => {
+    setLoadingHubs(true);
+    try {
+      const res = await apiClient.GET('/hubs', {});
+      if (res.data) {
+        setHubs(res.data as any[]);
       }
+    } catch (err) {
+      console.error('Failed loading hubs:', err);
+    } finally {
+      setLoadingHubs(false);
     }
+  };
+
+  useEffect(() => {
     loadHubs();
   }, []);
 
   useEffect(() => {
     if (user?.calendar_sync_token) {
-      // In mobile, feed URL points to the backend
-      const base = process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
+      const base = getApiBaseUrl();
       setSyncUrl(`${base}/calendar/${user.calendar_sync_token}.ics`);
+    } else {
+      setSyncUrl('');
     }
   }, [user]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        refreshUser(),
+        loadHubs(),
+        getAppSettings().then(setSettings),
+      ]);
+    } catch (e) {
+      // ignore
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const currentHub = hubs.find((h) => h.id === user?.active_hub_id) || hubs[0];
 
@@ -124,8 +147,47 @@ export default function ProfileScreen() {
     ]);
   };
 
+  if (isLoading && !user) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color={settings.accentColor || '#6366F1'} />
+        <Text style={styles.loadingText}>Loading your ClubHub profile...</Text>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return (
+      <View style={styles.centerContainer}>
+        <Ionicons name="person-circle-outline" size={64} color="#64748B" />
+        <Text style={styles.unauthTitle}>Not Signed In</Text>
+        <Text style={styles.unauthSubtitle}>
+          Sign in to synchronize your campus events, club memberships, and calendar passes.
+        </Text>
+        <TouchableOpacity
+          style={[styles.signInButton, { backgroundColor: settings.accentColor || '#6366F1' }]}
+          onPress={() => router.replace('/(onboarding)/auth')}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.signInButtonText}>Sign In / Join Campus</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={settings.accentColor || '#6366F1'}
+          colors={[settings.accentColor || '#6366F1']}
+        />
+      }
+    >
       {/* User Header Card */}
       <View style={styles.profileHeader}>
         <View style={styles.avatar}>
@@ -477,24 +539,39 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
 
-            {hubs.map((hub) => {
-              const isSelected = hub.id === currentHub?.id;
-              return (
-                <TouchableOpacity
-                  key={hub.id}
-                  style={[styles.hubOption, isSelected && styles.hubOptionSelected]}
-                  onPress={() => handleSelectHub(hub.id)}
-                >
-                  <View>
-                    <Text style={[styles.hubOptionName, isSelected && styles.hubOptionNameSelected]}>
-                      {hub.name}
-                    </Text>
-                    <Text style={styles.hubOptionDomain}>{hub.email_domain || hub.slug}</Text>
-                  </View>
-                  {isSelected && <Ionicons name="checkmark" size={20} color="#818CF8" />}
+            {loadingHubs && hubs.length === 0 ? (
+              <View style={styles.hubLoadingBox}>
+                <ActivityIndicator size="small" color="#818CF8" />
+                <Text style={styles.hubLoadingText}>Loading campus hubs...</Text>
+              </View>
+            ) : hubs.length === 0 ? (
+              <View style={styles.hubLoadingBox}>
+                <Text style={styles.hubLoadingText}>Could not load campus hubs.</Text>
+                <TouchableOpacity style={styles.retryBtn} onPress={loadHubs} activeOpacity={0.8}>
+                  <Ionicons name="refresh" size={14} color="#818CF8" />
+                  <Text style={styles.retryBtnText}>Retry</Text>
                 </TouchableOpacity>
-              );
-            })}
+              </View>
+            ) : (
+              hubs.map((hub) => {
+                const isSelected = hub.id === currentHub?.id;
+                return (
+                  <TouchableOpacity
+                    key={hub.id}
+                    style={[styles.hubOption, isSelected && styles.hubOptionSelected]}
+                    onPress={() => handleSelectHub(hub.id)}
+                  >
+                    <View>
+                      <Text style={[styles.hubOptionName, isSelected && styles.hubOptionNameSelected]}>
+                        {hub.name}
+                      </Text>
+                      <Text style={styles.hubOptionDomain}>{hub.email_domain || hub.slug}</Text>
+                    </View>
+                    {isSelected && <Ionicons name="checkmark" size={20} color="#818CF8" />}
+                  </TouchableOpacity>
+                );
+              })
+            )}
           </View>
         </View>
       </Modal>
@@ -877,5 +954,67 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 4,
+  },
+  centerContainer: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  loadingText: {
+    color: '#94A3B8',
+    fontSize: 14,
+    marginTop: 12,
+  },
+  unauthTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#F8FAFC',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  unauthSubtitle: {
+    fontSize: 14,
+    color: '#94A3B8',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  signInButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  signInButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  hubLoadingBox: {
+    paddingVertical: 32,
+    alignItems: 'center',
+    gap: 8,
+  },
+  hubLoadingText: {
+    color: '#94A3B8',
+    fontSize: 13,
+  },
+  retryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    marginTop: 6,
+  },
+  retryBtnText: {
+    color: '#818CF8',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

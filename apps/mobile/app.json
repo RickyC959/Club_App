@@ -22,7 +22,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F172A"
       },
-      "package": "com.clubhub.mobile"
+      "package": "com.clubhub.mobile",
+      "usesCleartextTraffic": true
     },
     "plugins": [
       "expo-router",

@@ -1,14 +1,56 @@
 let memoryStorage: Record<string, string> = {};
+let isInitialized = false;
+
+async function initStorage(): Promise<void> {
+  if (isInitialized) return;
+  try {
+    const { documentDirectory, readAsStringAsync, getInfoAsync } = await import('expo-file-system/legacy');
+    if (documentDirectory) {
+      const filePath = `${documentDirectory}clubhub_storage.json`;
+      const info = await getInfoAsync(filePath);
+      if (info.exists) {
+        const raw = await readAsStringAsync(filePath);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed === 'object' && parsed !== null) {
+            memoryStorage = { ...memoryStorage, ...parsed };
+          }
+        }
+      }
+    }
+  } catch {
+    // In Node / non-native environments, memoryStorage serves as fallback
+  } finally {
+    isInitialized = true;
+  }
+}
+
+async function persistStorage(): Promise<void> {
+  try {
+    const { documentDirectory, writeAsStringAsync } = await import('expo-file-system/legacy');
+    if (documentDirectory) {
+      const filePath = `${documentDirectory}clubhub_storage.json`;
+      await writeAsStringAsync(filePath, JSON.stringify(memoryStorage));
+    }
+  } catch {
+    // Non-critical fallback
+  }
+}
 
 export const storage = {
   getItem: async (key: string): Promise<string | null> => {
+    await initStorage();
     return memoryStorage[key] || null;
   },
   setItem: async (key: string, value: string): Promise<void> => {
+    await initStorage();
     memoryStorage[key] = value;
+    await persistStorage();
   },
   removeItem: async (key: string): Promise<void> => {
+    await initStorage();
     delete memoryStorage[key];
+    await persistStorage();
   },
 };
 
