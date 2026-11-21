@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { MAX_ANNOUNCEMENT_LENGTH } from '../constants';
+
+const MAX_ANNOUNCEMENT_LENGTH = 280;
 
 export const PerkEnum = z.enum(['free_food', 'beginner_friendly', 'limited_spots']);
 

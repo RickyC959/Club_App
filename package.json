@@ -9,7 +9,7 @@
     "build": "turbo run build",
     "typecheck": "pnpm --filter @clubhub/shared typecheck && pnpm --filter @clubhub/api-client typecheck && pnpm --filter web typecheck && pnpm --filter mobile typecheck",
     "lint": "turbo run lint",
-    "test": "turbo run test",
+    "test": "turbo run test && (cd apps/api && .venv/bin/pytest)",
     "generate:api": "node scripts/generate-api.js"
   },
   "devDependencies": {

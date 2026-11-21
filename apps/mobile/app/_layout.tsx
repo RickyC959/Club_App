@@ -24,13 +24,31 @@ function RootNavigator() {
           headerStyle: { backgroundColor: '#0F172A' },
           headerTintColor: '#F8FAFC',
           headerTitleStyle: { fontWeight: 'bold' },
+          headerBackTitle: 'Back',
+          headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: '#0F172A' },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-        <Stack.Screen name="event/[id]" options={{ title: 'Event Details', presentation: 'card' }} />
-        <Stack.Screen name="club/[slug]" options={{ title: 'Club Details', presentation: 'card' }} />
+        <Stack.Screen
+          name="event/[id]"
+          options={{
+            title: 'Event Details',
+            presentation: 'card',
+            headerBackTitle: 'Back',
+            headerBackButtonDisplayMode: 'minimal',
+          }}
+        />
+        <Stack.Screen
+          name="club/[slug]"
+          options={{
+            title: 'Club Details',
+            presentation: 'card',
+            headerBackTitle: 'Back',
+            headerBackButtonDisplayMode: 'minimal',
+          }}
+        />
         <Stack.Screen name="create-event" options={{ title: 'Create Event', presentation: 'modal' }} />
         <Stack.Screen name="qr-scanner" options={{ title: 'Scan QR', presentation: 'modal' }} />
       </Stack>

@@ -8,12 +8,20 @@ import {
   Alert,
   Modal,
   ActivityIndicator,
+  Switch,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { useAuth } from '../../lib/auth-context';
 import { apiClient } from '../../lib/api';
+import {
+  getAppSettings,
+  saveAppSettings,
+  AppSettings,
+  ACCENT_COLOR_OPTIONS,
+  DEFAULT_APP_SETTINGS,
+} from '../../lib/storage';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -23,6 +31,24 @@ export default function ProfileScreen() {
   const [showHubModal, setShowHubModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [syncUrl, setSyncUrl] = useState('');
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+
+  useEffect(() => {
+    async function loadSettings() {
+      const s = await getAppSettings();
+      setSettings(s);
+    }
+    loadSettings();
+  }, []);
+
+  const handleUpdateSetting = async (partial: Partial<AppSettings>) => {
+    setSettings((prev) => ({ ...prev, ...partial }));
+    try {
+      await saveAppSettings(partial);
+    } catch (err) {
+      console.error('Failed saving setting:', err);
+    }
+  };
 
   useEffect(() => {
     async function loadHubs() {
@@ -186,6 +212,193 @@ export default function ProfileScreen() {
                 {copied ? 'Copied' : 'Share URL'}
               </Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* APP CUSTOMIZATION & PREFERENCES */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeaderBetween}>
+          <Text style={styles.sectionTitle}>App Preferences & Customization</Text>
+          <View style={[styles.savedBadge, { borderColor: settings.accentColor }]}>
+            <Text style={[styles.savedBadgeText, { color: settings.accentColor }]}>Saved</Text>
+          </View>
+        </View>
+
+        <View style={styles.settingsCard}>
+          {/* Accent Color */}
+          <View style={styles.settingItem}>
+            <View style={styles.settingLabelRow}>
+              <Ionicons name="color-palette-outline" size={18} color={settings.accentColor} />
+              <Text style={styles.settingLabel}>Theme Accent Color</Text>
+            </View>
+            <View style={styles.colorPaletteRow}>
+              {ACCENT_COLOR_OPTIONS.map((c) => {
+                const isSelected = settings.accentColor === c.value;
+                return (
+                  <TouchableOpacity
+                    key={c.value}
+                    style={[
+                      styles.colorCircle,
+                      { backgroundColor: c.value },
+                      isSelected && styles.colorCircleSelected,
+                    ]}
+                    onPress={() => handleUpdateSetting({ accentColor: c.value })}
+                    activeOpacity={0.8}
+                  >
+                    {isSelected && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Default Calendar View */}
+          <View style={styles.settingDivider} />
+          <View style={styles.settingItem}>
+            <View style={styles.settingLabelRow}>
+              <Ionicons name="calendar-outline" size={18} color="#94A3B8" />
+              <Text style={styles.settingLabel}>Default Calendar View</Text>
+            </View>
+            <View style={styles.segmentContainer}>
+              {(['agenda', 'week', 'month'] as const).map((viewKey) => {
+                const active = settings.defaultView === viewKey;
+                return (
+                  <TouchableOpacity
+                    key={viewKey}
+                    style={[
+                      styles.segmentBtn,
+                      active && { backgroundColor: settings.accentColor },
+                    ]}
+                    onPress={() => handleUpdateSetting({ defaultView: viewKey })}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                      {viewKey.charAt(0).toUpperCase() + viewKey.slice(1)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Default Filter */}
+          <View style={styles.settingDivider} />
+          <View style={styles.settingItem}>
+            <View style={styles.settingLabelRow}>
+              <Ionicons name="filter-outline" size={18} color="#94A3B8" />
+              <Text style={styles.settingLabel}>Default Schedule Filter</Text>
+            </View>
+            <View style={styles.segmentContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.segmentBtn,
+                  settings.defaultFilter === 'all_followed' && { backgroundColor: settings.accentColor },
+                ]}
+                onPress={() => handleUpdateSetting({ defaultFilter: 'all_followed' })}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.segmentBtnText,
+                    settings.defaultFilter === 'all_followed' && styles.segmentBtnTextActive,
+                  ]}
+                >
+                  All Followed
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.segmentBtn,
+                  settings.defaultFilter === 'my_schedule' && { backgroundColor: settings.accentColor },
+                ]}
+                onPress={() => handleUpdateSetting({ defaultFilter: 'my_schedule' })}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.segmentBtnText,
+                    settings.defaultFilter === 'my_schedule' && styles.segmentBtnTextActive,
+                  ]}
+                >
+                  My Schedule
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Day-of Announcements Switch */}
+          <View style={styles.settingDivider} />
+          <View style={styles.settingSwitchRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <View style={styles.settingLabelRow}>
+                <Ionicons name="notifications-outline" size={18} color="#94A3B8" />
+                <Text style={styles.settingLabel}>Day-of Announcements</Text>
+              </View>
+              <Text style={styles.settingSubtext}>
+                Receive urgent push updates and room changes on event days
+              </Text>
+            </View>
+            <Switch
+              value={settings.dayOfAnnouncements}
+              onValueChange={(val) => handleUpdateSetting({ dayOfAnnouncements: val })}
+              trackColor={{ false: '#334155', true: settings.accentColor }}
+              thumbColor={settings.dayOfAnnouncements ? '#FFFFFF' : '#94A3B8'}
+            />
+          </View>
+
+          {/* Event Reminders */}
+          <View style={styles.settingDivider} />
+          <View style={styles.settingItem}>
+            <View style={styles.settingLabelRow}>
+              <Ionicons name="alarm-outline" size={18} color="#94A3B8" />
+              <Text style={styles.settingLabel}>Event Reminders</Text>
+            </View>
+            <Text style={styles.settingSubtext}>Notification lead time for your RSVPs</Text>
+            <View style={[styles.segmentContainer, { marginTop: 8 }]}>
+              {([
+                { key: '1h', label: '1h Before' },
+                { key: '24h', label: '24h Before' },
+                { key: 'none', label: 'None' },
+              ] as const).map((opt) => {
+                const active = settings.eventReminders === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[
+                      styles.segmentBtn,
+                      active && { backgroundColor: settings.accentColor },
+                    ]}
+                    onPress={() => handleUpdateSetting({ eventReminders: opt.key })}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Privacy: Public Attendee Roster */}
+          <View style={styles.settingDivider} />
+          <View style={styles.settingSwitchRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <View style={styles.settingLabelRow}>
+                <Ionicons name="eye-outline" size={18} color="#94A3B8" />
+                <Text style={styles.settingLabel}>Public Attendee Roster</Text>
+              </View>
+              <Text style={styles.settingSubtext}>
+                Show your name & avatar in attendee lists for events you attend
+              </Text>
+            </View>
+            <Switch
+              value={settings.showOnPublicRoster}
+              onValueChange={(val) => handleUpdateSetting({ showOnPublicRoster: val })}
+              trackColor={{ false: '#334155', true: settings.accentColor }}
+              thumbColor={settings.showOnPublicRoster ? '#FFFFFF' : '#94A3B8'}
+            />
           </View>
         </View>
       </View>
@@ -574,5 +787,95 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#94A3B8',
     marginTop: 2,
+  },
+  savedBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  savedBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  settingsCard: {
+    backgroundColor: '#1E293B',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  settingItem: {
+    paddingVertical: 4,
+  },
+  settingLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  settingLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#F8FAFC',
+  },
+  settingSubtext: {
+    fontSize: 12,
+    color: '#94A3B8',
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  settingDivider: {
+    height: 1,
+    backgroundColor: '#334155',
+    marginVertical: 14,
+  },
+  colorPaletteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 8,
+  },
+  colorCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colorCircleSelected: {
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    transform: [{ scale: 1.1 }],
+  },
+  segmentContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#0F172A',
+    borderRadius: 10,
+    padding: 4,
+    gap: 4,
+    marginTop: 6,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+  },
+  segmentBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  segmentBtnTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  settingSwitchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
   },
 });

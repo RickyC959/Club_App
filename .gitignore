@@ -14,3 +14,5 @@ __pycache__/
 *.sqlite3
 .venv/
 .pytest_cache/
+apps/api/package.json
+*.tsbuildinfo

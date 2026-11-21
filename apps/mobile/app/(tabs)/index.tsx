@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { formatCoHostLabel } from '@clubhub/shared';
+import { getAppSettings } from '../../lib/storage';
 import {
   DayCell,
   formatDateKey,
@@ -65,6 +66,23 @@ export default function CalendarScreen() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    async function initSettings() {
+      try {
+        const s = await getAppSettings();
+        if (s.defaultView) {
+          setCalendarView(s.defaultView);
+        }
+        if (s.defaultFilter) {
+          setMode(s.defaultFilter);
+        }
+      } catch (err) {
+        // use defaults
+      }
+    }
+    initSettings();
+  }, []);
 
   useEffect(() => {
     loadCalendar();

@@ -4,7 +4,7 @@ import pytest
 from django.test import Client
 from apps.users.models import User
 from apps.hubs.models import Hub
-from apps.clubs.models import Club, Membership
+from apps.clubs.models import Club, Membership, ClubInvite
 from apps.events.models import Event, EventHost, EventState
 from config.auth import create_access_token
 
@@ -383,3 +383,123 @@ def test_qr_door_checkin_flow(api_client, member_user, officer_user, primary_clu
     state = EventState.objects.get(event=event, user=member_user)
     assert state.rsvp_status == 'going'
     assert state.checked_in_at is not None
+
+@pytest.mark.django_db
+def test_club_invite_expiration_and_single_use(api_client, primary_club, officer_user):
+    """Test club officer invites: creation, acceptance, single-use enforcement, and expiration"""
+    officer_token = create_access_token(officer_user)
+
+    # 1. Officer creates invite
+    create_res = api_client.post(
+        f'/api/v1/clubs/{primary_club.id}/invites',
+        data={'role': 'officer'},
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f"Bearer {officer_token}",
+    )
+    assert create_res.status_code == 200
+    invite_data = create_res.json()
+    token = invite_data['token']
+    assert invite_data['role'] == 'officer'
+
+    # 2. Candidate accepts invite
+    candidate = User.objects.create(email="candidate@test.edu", name="Candidate Chris")
+    candidate_token = create_access_token(candidate)
+
+    accept_res = api_client.post(
+        f'/api/v1/invites/{token}/accept',
+        HTTP_AUTHORIZATION=f"Bearer {candidate_token}",
+    )
+    assert accept_res.status_code == 200
+    assert accept_res.json()['role'] == 'officer'
+
+    # Verify candidate is now an officer
+    mem = Membership.objects.get(club=primary_club, user=candidate)
+    assert mem.role == 'officer'
+
+    # 3. Third user tries to accept the already-used invite -> 400
+    third_user = User.objects.create(email="third@test.edu", name="Third User")
+    third_token = create_access_token(third_user)
+    reuse_res = api_client.post(
+        f'/api/v1/invites/{token}/accept',
+        HTTP_AUTHORIZATION=f"Bearer {third_token}",
+    )
+    assert reuse_res.status_code == 400
+
+    # 4. Expired invite test
+    expired_invite = ClubInvite.objects.create(
+        club=primary_club,
+        role='officer',
+        expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
+    )
+    expired_res = api_client.post(
+        f'/api/v1/invites/{expired_invite.token}/accept',
+        HTTP_AUTHORIZATION=f"Bearer {third_token}",
+    )
+    assert expired_res.status_code == 400
+
+@pytest.mark.django_db
+def test_attendee_csv_export_officer_permission(api_client, primary_club, officer_user, member_user):
+    """Test attendee CSV export: 403 for unauthorized users, 200 with formatted CSV for officers"""
+    now = datetime.now(timezone.utc)
+    event = Event.objects.create(
+        title="Exclusive Workshop",
+        start_time=now + timedelta(days=2),
+        end_time=now + timedelta(days=2, hours=2),
+        location_name="Room 101",
+        status="published",
+        created_by=officer_user,
+    )
+    EventHost.objects.create(event=event, club=primary_club, role="primary", status="accepted")
+    EventState.objects.create(event=event, user=member_user, rsvp_status="going")
+
+    # 1. Non-officer requests CSV -> 403 Forbidden
+    member_token = create_access_token(member_user)
+    unauthorized_res = api_client.get(
+        f'/api/v1/events/{event.id}/attendees.csv',
+        HTTP_AUTHORIZATION=f"Bearer {member_token}",
+    )
+    assert unauthorized_res.status_code == 403
+
+    # 2. Officer requests CSV -> 200 OK text/csv
+    officer_token = create_access_token(officer_user)
+    authorized_res = api_client.get(
+        f'/api/v1/events/{event.id}/attendees.csv',
+        HTTP_AUTHORIZATION=f"Bearer {officer_token}",
+    )
+    assert authorized_res.status_code == 200
+    assert 'text/csv' in authorized_res['Content-Type']
+    csv_content = authorized_res.content.decode('utf-8')
+    assert 'Name,Email,RSVP Status,Checked In At' in csv_content
+    assert member_user.email in csv_content
+    assert 'going' in csv_content
+
+@pytest.mark.django_db
+def test_user_profile_update_and_active_hub_switch(api_client, member_user, test_hub):
+    """Test PATCH /users/me updates interest tags and switches campus hub"""
+    second_hub = Hub.objects.create(
+        name="Harvard Campus",
+        slug="harvard-uni",
+        type="university",
+        email_domain="harvard.edu",
+    )
+    member_token = create_access_token(member_user)
+
+    update_res = api_client.patch(
+        '/api/v1/users/me',
+        data={
+            'interest_tags': ['Tech & Coding', 'Design & Creative', 'Robotics'],
+            'active_hub_id': str(second_hub.id),
+        },
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f"Bearer {member_token}",
+    )
+    assert update_res.status_code == 200
+    data = update_res.json()
+    assert data['interest_tags'] == ['Tech & Coding', 'Design & Creative', 'Robotics']
+    assert data['active_hub_id'] == str(second_hub.id)
+
+    # Verify database persistence
+    member_user.refresh_from_db()
+    assert member_user.active_hub == second_hub
+    assert 'Robotics' in member_user.interest_tags
+
