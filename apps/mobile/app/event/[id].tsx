@@ -445,13 +445,13 @@ export default function EventDetailScreen() {
           >
             <Ionicons name="close-circle" size={32} color="#FFFFFF" />
           </TouchableOpacity>
-          {event.flyer_image_url && (
+          {Boolean(event.flyer_image_url) ? (
             <Image
               source={{ uri: event.flyer_image_url }}
               style={styles.zoomedImage}
               resizeMode="contain"
             />
-          )}
+          ) : null}
         </View>
       </Modal>
 

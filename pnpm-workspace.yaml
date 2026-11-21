@@ -4,3 +4,4 @@ packages:
 
 overrides:
   "@types/react": "19.3.0"
+  "react-native-worklets": "0.13.0"

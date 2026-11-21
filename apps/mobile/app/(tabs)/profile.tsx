@@ -197,12 +197,12 @@ export default function ProfileScreen() {
         </View>
         <Text style={styles.userName}>{user?.name || 'ClubHub Explorer'}</Text>
         <Text style={styles.userEmail}>{user?.email}</Text>
-        {user?.edu_email && (
+        {Boolean(user?.edu_email) ? (
           <View style={styles.eduBadge}>
             <Ionicons name="school" size={13} color="#38BDF8" />
             <Text style={styles.eduBadgeText}>{user.edu_email}</Text>
           </View>
-        )}
+        ) : null}
       </View>
 
       {/* Hub Switcher Row */}
@@ -402,10 +402,10 @@ export default function ProfileScreen() {
               </Text>
             </View>
             <Switch
-              value={settings.dayOfAnnouncements}
+              value={Boolean(settings.dayOfAnnouncements)}
               onValueChange={(val) => handleUpdateSetting({ dayOfAnnouncements: val })}
               trackColor={{ false: '#334155', true: settings.accentColor }}
-              thumbColor={settings.dayOfAnnouncements ? '#FFFFFF' : '#94A3B8'}
+              thumbColor={Boolean(settings.dayOfAnnouncements) ? '#FFFFFF' : '#94A3B8'}
             />
           </View>
 
@@ -456,10 +456,10 @@ export default function ProfileScreen() {
               </Text>
             </View>
             <Switch
-              value={settings.showOnPublicRoster}
+              value={Boolean(settings.showOnPublicRoster)}
               onValueChange={(val) => handleUpdateSetting({ showOnPublicRoster: val })}
               trackColor={{ false: '#334155', true: settings.accentColor }}
-              thumbColor={settings.showOnPublicRoster ? '#FFFFFF' : '#94A3B8'}
+              thumbColor={Boolean(settings.showOnPublicRoster) ? '#FFFFFF' : '#94A3B8'}
             />
           </View>
         </View>

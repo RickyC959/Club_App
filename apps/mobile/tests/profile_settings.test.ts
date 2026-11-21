@@ -1,0 +1,90 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+export interface AppSettings {
+  defaultView: 'agenda' | 'week' | 'month';
+  defaultFilter: 'all_followed' | 'my_schedule';
+  accentColor: string;
+  dayOfAnnouncements: boolean;
+  eventReminders: '1h' | '24h' | 'none';
+  showOnPublicRoster: boolean;
+}
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  defaultView: 'agenda',
+  defaultFilter: 'all_followed',
+  accentColor: '#6366F1',
+  dayOfAnnouncements: true,
+  eventReminders: '1h',
+  showOnPublicRoster: true,
+};
+
+export const ACCENT_COLOR_OPTIONS = [
+  { name: 'Indigo', value: '#6366F1' },
+  { name: 'BU Crimson', value: '#CC0000' },
+  { name: 'Emerald', value: '#10B981' },
+  { name: 'Amber', value: '#F59E0B' },
+  { name: 'Electric Sky', value: '#0284C7' },
+];
+
+function mergeSettings(existing: AppSettings, incoming: Partial<AppSettings>): AppSettings {
+  return {
+    ...existing,
+    ...incoming,
+  };
+}
+
+describe('Profile and App Customization Settings', () => {
+  it('loads default settings when no preferences have been saved', () => {
+    const rawSaved = null;
+    const settings = rawSaved ? mergeSettings(DEFAULT_APP_SETTINGS, JSON.parse(rawSaved)) : { ...DEFAULT_APP_SETTINGS };
+    assert.deepEqual(settings, DEFAULT_APP_SETTINGS);
+    assert.equal(settings.defaultView, 'agenda');
+    assert.equal(settings.accentColor, '#6366F1');
+    assert.equal(settings.dayOfAnnouncements, true);
+    assert.equal(settings.showOnPublicRoster, true);
+  });
+
+  it('updates partial settings and preserves unmutated defaults', () => {
+    const partialUpdate: Partial<AppSettings> = {
+      accentColor: '#CC0000',
+      defaultView: 'month',
+      dayOfAnnouncements: false,
+    };
+
+    const updated = mergeSettings(DEFAULT_APP_SETTINGS, partialUpdate);
+    assert.equal(updated.accentColor, '#CC0000');
+    assert.equal(updated.defaultView, 'month');
+    assert.equal(updated.dayOfAnnouncements, false);
+    // Preserved defaults
+    assert.equal(updated.defaultFilter, 'all_followed');
+    assert.equal(updated.eventReminders, '1h');
+    assert.equal(updated.showOnPublicRoster, true);
+  });
+
+  it('has valid theme accent color options with proper hex codes', () => {
+    assert.ok(ACCENT_COLOR_OPTIONS.length >= 4);
+    for (const opt of ACCENT_COLOR_OPTIONS) {
+      assert.match(opt.value, /^#[0-9A-Fa-f]{6}$/);
+      assert.ok(opt.name.length > 0);
+    }
+  });
+
+  it('safely handles empty string or undefined boolean conversion for React Native rendering', () => {
+    const rawUser = {
+      name: 'John Doe',
+      email: 'john@gmail.com',
+      edu_email: '', // empty string in DB or state
+    };
+
+    // In React Native, evaluating rawUser.edu_email && <View> yields ""
+    // which throws fatal redbox Render Error: Text strings must be rendered within a <Text> component
+    assert.equal(Boolean(rawUser.edu_email), false);
+    assert.equal(rawUser.edu_email && 'rendered', ''); // Redbox trigger in RN!
+    assert.equal(Boolean(rawUser.edu_email) ? 'rendered' : null, null); // Safe in RN!
+
+    // Verify Switch component boolean coercion
+    const undefinedSetting: boolean | undefined = undefined;
+    assert.equal(Boolean(undefinedSetting), false);
+  });
+});

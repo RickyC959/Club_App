@@ -186,7 +186,7 @@ export default function ClubDetailScreen() {
         {/* Social Links */}
         {club.social_links && Object.keys(club.social_links).length > 0 && (
           <View style={styles.socialRow}>
-            {club.social_links.instagram && (
+            {Boolean(club.social_links.instagram) ? (
               <TouchableOpacity
                 style={styles.socialIcon}
                 onPress={() =>
@@ -197,15 +197,15 @@ export default function ClubDetailScreen() {
               >
                 <Ionicons name="logo-instagram" size={18} color="#E1306C" />
               </TouchableOpacity>
-            )}
-            {club.social_links.website && (
+            ) : null}
+            {Boolean(club.social_links.website) ? (
               <TouchableOpacity
                 style={styles.socialIcon}
                 onPress={() => Linking.openURL(club.social_links.website)}
               >
                 <Ionicons name="globe-outline" size={18} color="#818CF8" />
               </TouchableOpacity>
-            )}
+            ) : null}
           </View>
         )}
       </View>
