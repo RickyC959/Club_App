@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   ExternalLink,
+  Settings,
 } from 'lucide-react';
 
 interface Hub {
@@ -234,6 +235,15 @@ export function Navbar() {
                       My Schedule & RSVPs
                     </Link>
 
+                    <Link
+                      href="/dashboard?tab=settings"
+                      onClick={() => setShowUserMenu(false)}
+                      className="w-full text-left px-3.5 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-2"
+                    >
+                      <Settings className="w-3.5 h-3.5 text-slate-400" />
+                      Account Settings
+                    </Link>
+
                     {isOfficer && (
                       <Link
                         href={isStudioPage ? '/dashboard' : '/studio'}
@@ -310,13 +320,22 @@ export function Navbar() {
             Campus Calendar
           </Link>
           {user && (
-            <Link
-              href="/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
-            >
-              My Schedule & RSVPs
-            </Link>
+            <>
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+              >
+                My Schedule & RSVPs
+              </Link>
+              <Link
+                href="/dashboard?tab=settings"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+              >
+                Account Settings
+              </Link>
+            </>
           )}
           {isOfficer && (
             <Link

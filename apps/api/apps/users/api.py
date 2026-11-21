@@ -1,6 +1,8 @@
 import uuid
 from typing import List, Optional
 from datetime import datetime, timedelta, timezone
+from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone as dj_timezone
 from ninja import Router, Schema
@@ -48,6 +50,9 @@ class UpdateUserRequest(Schema):
 
 class PushTokenRequest(Schema):
     expo_push_token: str
+
+class DeleteAccountRequest(Schema):
+    confirmation: str
 
 class QRSessionResponse(Schema):
     session_token: uuid.UUID
@@ -171,3 +176,52 @@ def register_push_token(request, data: PushTokenRequest):
     user.expo_push_token = data.expo_push_token
     user.save(update_fields=['expo_push_token'])
     return {'success': True}
+
+@router.delete('/users/me', response={204: None}, auth=AuthBearer())
+def delete_current_user(request, data: DeleteAccountRequest):
+    user = request.auth
+    target_phrases = ["delete my account", user.email.lower()]
+    if data.confirmation.strip().lower() not in target_phrases:
+        raise HttpError(400, "Confirmation phrase does not match. Please type 'delete my account' or your account email.")
+
+    with transaction.atomic():
+        # Clean up user RSVPs, check-in passes, and attendee states
+        user.event_states.all().delete()
+
+        # Clean up QR login sessions
+        user.qr_sessions.all().delete()
+
+        # Clean up event announcements authored by user
+        user.announcements.all().delete()
+
+        # Reassign events created by this user to another club officer/owner/user so club schedules remain intact
+        for event in user.created_events.all():
+            primary_host = event.primary_host
+            reassigned = False
+            if primary_host and primary_host.club:
+                next_officer = primary_host.club.memberships.filter(
+                    role__in=['owner', 'officer']
+                ).exclude(user=user).select_related('user').first()
+                if next_officer:
+                    event.created_by = next_officer.user
+                    event.save(update_fields=['created_by'])
+                    reassigned = True
+                else:
+                    any_member = primary_host.club.memberships.exclude(user=user).select_related('user').first()
+                    if any_member:
+                        event.created_by = any_member.user
+                        event.save(update_fields=['created_by'])
+                        reassigned = True
+            if not reassigned:
+                other_user = User.objects.exclude(id=user.id).first()
+                if other_user:
+                    event.created_by = other_user
+                    event.save(update_fields=['created_by'])
+
+        # Clean up club memberships
+        user.memberships.all().delete()
+
+        # Permanently delete the user account
+        user.delete()
+
+    return HttpResponse(status=204)

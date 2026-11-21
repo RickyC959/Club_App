@@ -100,7 +100,8 @@ export interface paths {
         get: operations["apps_users_api_get_current_user"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Current User */
+        delete: operations["apps_users_api_delete_current_user"];
         options?: never;
         head?: never;
         /** Update Current User */
@@ -596,6 +597,11 @@ export interface components {
         PushTokenRequest: {
             /** Expo Push Token */
             expo_push_token: string;
+        };
+        /** DeleteAccountRequest */
+        DeleteAccountRequest: {
+            /** Confirmation */
+            confirmation: string;
         };
         /** HubSchema */
         HubSchema: {
@@ -1368,6 +1374,39 @@ export interface operations {
             };
         };
     };
+    apps_users_api_delete_current_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail?: string;
+                    };
+                };
+            };
+        };
+    };
     apps_users_api_update_current_user: {
         parameters: {
             query?: never;
@@ -1388,6 +1427,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSchema"];
+                };
+            };
+        };
+    };
+    apps_users_api_delete_current_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail?: string;
+                    };
                 };
             };
         };

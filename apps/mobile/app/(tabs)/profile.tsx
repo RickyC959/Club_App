@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -10,6 +11,9 @@ import {
   ActivityIndicator,
   Switch,
   RefreshControl,
+  KeyboardAvoidingView,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +39,16 @@ export default function ProfileScreen() {
   const [syncUrl, setSyncUrl] = useState('');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Tablet Viewport
+  const { width: windowWidth } = useWindowDimensions();
+  const isTablet = windowWidth >= 768;
+
+  // GitHub-style Danger Zone Deletion
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmationInput, setDeleteConfirmationInput] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadSettings() {
@@ -147,6 +161,39 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const normalizedDeleteInput = deleteConfirmationInput.trim().toLowerCase();
+  const isDeleteAllowed =
+    normalizedDeleteInput === 'delete my account' ||
+    (Boolean(user?.email) && normalizedDeleteInput === (user?.email || '').toLowerCase());
+
+  const handleConfirmDelete = async () => {
+    if (!isDeleteAllowed || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await apiClient.DELETE('/users/me', {
+        body: {
+          confirmation: deleteConfirmationInput.trim(),
+        },
+      });
+      if (res.error) {
+        setDeleteError((res.error as any)?.detail || 'Failed to delete account. Please try again.');
+        setIsDeleting(false);
+        return;
+      }
+      setShowDeleteModal(false);
+      await logout();
+      Alert.alert(
+        'Account Deleted',
+        'Your ClubHub account and all associated personal data have been permanently removed.'
+      );
+      router.replace('/(onboarding)/auth');
+    } catch (err: any) {
+      setDeleteError(err?.message || 'A network error occurred while deleting your account.');
+      setIsDeleting(false);
+    }
+  };
+
   if (isLoading && !user) {
     return (
       <View style={styles.centerContainer}>
@@ -178,7 +225,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, isTablet && styles.contentTablet]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -521,6 +568,31 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* DANGER ZONE: ACCOUNT DELETION */}
+      <View style={styles.section}>
+        <View style={styles.dangerZoneCard}>
+          <View style={styles.dangerHeaderRow}>
+            <Ionicons name="warning-outline" size={20} color="#EF4444" />
+            <Text style={styles.dangerTitle}>Danger Zone</Text>
+          </View>
+          <Text style={styles.dangerDescription}>
+            Permanently delete your ClubHub account, cancel all event RSVPs, revoke your digital passes, and remove club memberships.
+          </Text>
+          <TouchableOpacity
+            style={styles.deleteAccountBtn}
+            onPress={() => {
+              setDeleteConfirmationInput('');
+              setDeleteError(null);
+              setShowDeleteModal(true);
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="trash-outline" size={18} color="#EF4444" />
+            <Text style={styles.deleteAccountBtnText}>Delete Account & Data</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
       <Text style={styles.versionText}>ClubHub Mobile v1.0.0 (Build 42)</Text>
 
       {/* Hub Switcher Modal */}
@@ -530,8 +602,8 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setShowHubModal(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+        <View style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}>
+          <View style={[styles.modalContent, isTablet && styles.modalContentTablet]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Campus Hub</Text>
               <TouchableOpacity onPress={() => setShowHubModal(false)}>
@@ -574,6 +646,113 @@ export default function ProfileScreen() {
             )}
           </View>
         </View>
+      </Modal>
+
+      {/* GitHub-Style Account Deletion Modal */}
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!isDeleting) setShowDeleteModal(false);
+        }}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}
+        >
+          <View style={[styles.deleteModalContent, isTablet && styles.modalContentTablet]}>
+            <View style={styles.deleteModalHeader}>
+              <View style={styles.deleteModalHeaderLeft}>
+                <View style={styles.deleteShieldIcon}>
+                  <Ionicons name="shield-outline" size={22} color="#EF4444" />
+                </View>
+                <View>
+                  <Text style={styles.deleteModalTitle}>Delete Account</Text>
+                  <Text style={styles.deleteModalSubtitle}>Irreversible destructive action</Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="close" size={22} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.consequencesCard}>
+              <Text style={styles.consequencesHeading}>You are about to permanently delete:</Text>
+              <View style={styles.consequenceItem}>
+                <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
+                <Text style={styles.consequenceText}>All event RSVPs (Going & Interested) canceled</Text>
+              </View>
+              <View style={styles.consequenceItem}>
+                <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
+                <Text style={styles.consequenceText}>Digital check-in passes and QR codes invalidated</Text>
+              </View>
+              <View style={styles.consequenceItem}>
+                <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
+                <Text style={styles.consequenceText}>Live calendar sync feed token revoked</Text>
+              </View>
+              <View style={styles.consequenceItem}>
+                <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
+                <Text style={styles.consequenceText}>All club memberships and officer roles removed</Text>
+              </View>
+            </View>
+
+            <Text style={styles.confirmationInstruction}>
+              To confirm deletion, type <Text style={styles.boldConfirmationTarget}>delete my account</Text> below:
+            </Text>
+
+            <TextInput
+              style={styles.confirmationInput}
+              value={deleteConfirmationInput}
+              onChangeText={setDeleteConfirmationInput}
+              placeholder='Type "delete my account"'
+              placeholderTextColor="#64748B"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!isDeleting}
+            />
+
+            {Boolean(deleteError) ? (
+              <View style={styles.deleteErrorBox}>
+                <Ionicons name="alert-circle" size={16} color="#F87171" />
+                <Text style={styles.deleteErrorText}>{deleteError}</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.deleteModalActions}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.confirmDeleteBtn,
+                  !isDeleteAllowed && styles.confirmDeleteBtnDisabled,
+                ]}
+                onPress={handleConfirmDelete}
+                disabled={!isDeleteAllowed || isDeleting}
+                activeOpacity={0.8}
+              >
+                {isDeleting ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="trash" size={16} color="#FFFFFF" />
+                    <Text style={styles.confirmDeleteBtnText}>Delete Permanently</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
   );
@@ -1016,5 +1195,196 @@ const styles = StyleSheet.create({
     color: '#818CF8',
     fontSize: 13,
     fontWeight: '600',
+  },
+  // Tablet Responsive Containers
+  contentTablet: {
+    maxWidth: 720,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  modalOverlayTablet: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  modalContentTablet: {
+    maxWidth: 520,
+    width: '100%',
+    borderRadius: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  // Danger Zone
+  dangerZoneCard: {
+    backgroundColor: 'rgba(239, 68, 68, 0.05)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.25)',
+    padding: 16,
+  },
+  dangerHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  dangerTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#EF4444',
+  },
+  dangerDescription: {
+    fontSize: 13,
+    color: '#94A3B8',
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  deleteAccountBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: '#EF4444',
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
+  deleteAccountBtnText: {
+    color: '#EF4444',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  // Delete Modal
+  deleteModalContent: {
+    backgroundColor: '#1E293B',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 36,
+  },
+  deleteModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  deleteModalHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  deleteShieldIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deleteModalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  deleteModalSubtitle: {
+    fontSize: 12,
+    color: '#EF4444',
+    marginTop: 2,
+  },
+  consequencesCard: {
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.2)',
+    padding: 14,
+    marginBottom: 16,
+  },
+  consequencesHeading: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#FCA5A5',
+    marginBottom: 10,
+  },
+  consequenceItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  consequenceText: {
+    fontSize: 13,
+    color: '#E2E8F0',
+    flex: 1,
+  },
+  confirmationInstruction: {
+    fontSize: 13,
+    color: '#94A3B8',
+    marginBottom: 8,
+  },
+  boldConfirmationTarget: {
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  confirmationInput: {
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: '#F8FAFC',
+    fontSize: 15,
+    marginBottom: 14,
+  },
+  deleteErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 14,
+  },
+  deleteErrorText: {
+    color: '#F87171',
+    fontSize: 12,
+    flex: 1,
+  },
+  deleteModalActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 6,
+  },
+  cancelBtn: {
+    flex: 1,
+    backgroundColor: '#334155',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  cancelBtnText: {
+    color: '#F8FAFC',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  confirmDeleteBtn: {
+    flex: 1.3,
+    flexDirection: 'row',
+    backgroundColor: '#DC2626',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  confirmDeleteBtnDisabled: {
+    backgroundColor: '#475569',
+    opacity: 0.5,
+  },
+  confirmDeleteBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

@@ -503,3 +503,111 @@ def test_user_profile_update_and_active_hub_switch(api_client, member_user, test
     assert member_user.active_hub == second_hub
     assert 'Robotics' in member_user.interest_tags
 
+@pytest.mark.django_db
+def test_delete_account_success_with_phrase(api_client, member_user, primary_club, test_hub):
+    """Test DELETE /users/me deletes user and related records when typing 'delete my account'"""
+    # Create an event RSVP and QR session
+    event = Event.objects.create(
+        title="Campus Gathering",
+        start_time=datetime.now(timezone.utc) + timedelta(days=1),
+        end_time=datetime.now(timezone.utc) + timedelta(days=1, hours=2),
+        location_name="Lounge",
+        status="published",
+        created_by=member_user,
+    )
+    EventState.objects.create(event=event, user=member_user, rsvp_status="going")
+    
+    token = create_access_token(member_user)
+    user_id = member_user.id
+
+    res = api_client.delete(
+        '/api/v1/users/me',
+        data={'confirmation': 'delete my account'},
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    assert res.status_code == 204
+
+    # Verify user and related states are purged
+    assert not User.objects.filter(id=user_id).exists()
+    assert not EventState.objects.filter(user_id=user_id).exists()
+    assert not Membership.objects.filter(user_id=user_id).exists()
+
+@pytest.mark.django_db
+def test_delete_account_success_with_email(api_client, member_user):
+    """Test DELETE /users/me deletes user when typing their email address"""
+    token = create_access_token(member_user)
+    user_id = member_user.id
+
+    res = api_client.delete(
+        '/api/v1/users/me',
+        data={'confirmation': member_user.email.upper()},  # Case-insensitive
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    assert res.status_code == 204
+    assert not User.objects.filter(id=user_id).exists()
+
+@pytest.mark.django_db
+def test_delete_account_mismatched_confirmation(api_client, member_user):
+    """Test DELETE /users/me returns 400 when confirmation phrase does not match"""
+    token = create_access_token(member_user)
+    user_id = member_user.id
+
+    res = api_client.delete(
+        '/api/v1/users/me',
+        data={'confirmation': 'delete'},
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    assert res.status_code == 400
+    assert "Confirmation phrase does not match" in res.json()['detail']
+    # User still exists
+    assert User.objects.filter(id=user_id).exists()
+
+@pytest.mark.django_db
+def test_delete_account_unauthenticated(api_client):
+    """Test DELETE /users/me requires authentication"""
+    res = api_client.delete(
+        '/api/v1/users/me',
+        data={'confirmation': 'delete my account'},
+        content_type='application/json',
+    )
+    assert res.status_code in [401, 403]
+
+@pytest.mark.django_db
+def test_delete_account_reassigns_created_events(api_client, officer_user, primary_club, test_hub):
+    """Test DELETE /users/me preserves club events by reassigning created_by to another officer"""
+    # Create a co-officer
+    co_officer = User.objects.create(
+        email="coofficer@test.edu",
+        name="Officer Bob",
+        active_hub=test_hub,
+    )
+    Membership.objects.create(user=co_officer, club=primary_club, role="officer")
+
+    # Officer creates an event for primary_club
+    event = Event.objects.create(
+        title="Club Workshop",
+        start_time=datetime.now(timezone.utc) + timedelta(days=2),
+        end_time=datetime.now(timezone.utc) + timedelta(days=2, hours=2),
+        location_name="Room 101",
+        status="published",
+        created_by=officer_user,
+    )
+    EventHost.objects.create(event=event, club=primary_club, role="primary", status="accepted")
+
+    token = create_access_token(officer_user)
+    res = api_client.delete(
+        '/api/v1/users/me',
+        data={'confirmation': 'delete my account'},
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    assert res.status_code == 204
+
+    # Event still exists and created_by has been reassigned to co_officer
+    event.refresh_from_db()
+    assert event.created_by == co_officer
+
+

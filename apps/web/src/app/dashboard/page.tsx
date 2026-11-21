@@ -29,6 +29,10 @@ import {
   Radio,
   LayoutGrid,
   List,
+  Settings,
+  AlertTriangle,
+  Trash2,
+  X,
 } from 'lucide-react';
 
 interface EventItem {
@@ -73,8 +77,8 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
 
-  const { user, isLoading, managedClubs } = useAuth();
-  const [activeTab, setActiveTab] = useState<'schedule' | 'feed' | 'clubs'>('schedule');
+  const { user, logout, isLoading, managedClubs } = useAuth();
+  const [activeTab, setActiveTab] = useState<'schedule' | 'feed' | 'clubs' | 'settings'>('schedule');
 
   const [scheduleEvents, setScheduleEvents] = useState<EventItem[]>([]);
   const [feedEvents, setFeedEvents] = useState<EventItem[]>([]);
@@ -88,8 +92,43 @@ function DashboardContent() {
 
   const [copiedSyncUrl, setCopiedSyncUrl] = useState(false);
 
+  // GitHub-Style Danger Zone Deletion
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const normalizedDeleteConfirmation = deleteConfirmation.trim().toLowerCase();
+  const isDeleteAllowed =
+    normalizedDeleteConfirmation === 'delete my account' ||
+    (Boolean(user?.email) && normalizedDeleteConfirmation === (user?.email || '').toLowerCase());
+
+  const handleDeleteAccount = async () => {
+    if (!isDeleteAllowed || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await apiClient.DELETE('/users/me', {
+        body: {
+          confirmation: deleteConfirmation.trim(),
+        },
+      });
+      if (res.error) {
+        setDeleteError((res.error as any)?.detail || 'Failed to delete account. Please try again.');
+        setIsDeleting(false);
+        return;
+      }
+      setShowDeleteModal(false);
+      logout();
+      router.push('/?notice=account_deleted');
+    } catch (err: any) {
+      setDeleteError(err?.message || 'A network error occurred while deleting your account.');
+      setIsDeleting(false);
+    }
+  };
+
   useEffect(() => {
-    if (tabParam === 'feed' || tabParam === 'clubs' || tabParam === 'schedule') {
+    if (tabParam === 'feed' || tabParam === 'clubs' || tabParam === 'schedule' || tabParam === 'settings') {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -422,6 +461,19 @@ function DashboardContent() {
           >
             <Users className="w-4 h-4" />
             <span>Clubs Directory</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+              activeTab === 'settings'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Settings className="w-4 h-4" />
+            <span>Account Settings</span>
           </button>
         </div>
 
@@ -818,6 +870,183 @@ function DashboardContent() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: ACCOUNT SETTINGS & DANGER ZONE */}
+        {activeTab === 'settings' && (
+          <div className="space-y-8 max-w-3xl">
+            {/* Account Info Card */}
+            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5">
+              <div>
+                <h3 className="text-base font-bold text-white">Account Profile</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Your university identity and campus affiliation profile
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    Full Name
+                  </span>
+                  <p className="text-sm font-bold text-white mt-1">{user.name || 'Student'}</p>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    Primary Email
+                  </span>
+                  <p className="text-sm font-bold text-white mt-1">{user.email}</p>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    Verified Campus Email
+                  </span>
+                  <p className="text-sm font-bold text-sky-400 mt-1">
+                    {user.edu_email || 'Not connected'}
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    Account Status
+                  </span>
+                  <p className="text-sm font-bold text-emerald-400 mt-1">Active Campus Member</p>
+                </div>
+              </div>
+            </div>
+
+            {/* DANGER ZONE CARD */}
+            <div className="p-6 rounded-2xl bg-rose-950/10 border border-rose-500/30 space-y-4">
+              <div className="flex items-center gap-2.5 text-rose-400">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3 className="text-base font-bold text-rose-400">Danger Zone</h3>
+              </div>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Permanently delete your ClubHub account and all associated personal data. This will cancel all your event RSVPs, invalidate your check-in passes, revoke your calendar subscription feed, and remove your club memberships.
+              </p>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmation('');
+                    setDeleteError(null);
+                    setShowDeleteModal(true);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/40 text-xs font-bold transition flex items-center gap-2 shadow-sm"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Delete Account & Data</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* GitHub-Style Account Deletion Modal */}
+        {showDeleteModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
+            <div
+              className="relative w-full max-w-lg bg-slate-900 border border-rose-500/30 rounded-2xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-modal-title"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 flex items-center justify-center text-rose-400 shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 id="delete-modal-title" className="text-base font-bold text-white">
+                      Delete Account & Personal Data
+                    </h3>
+                    <p className="text-xs text-rose-400 font-medium">Irreversible destructive action</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => !isDeleting && setShowDeleteModal(false)}
+                  disabled={isDeleting}
+                  className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 rounded-xl bg-rose-950/20 border border-rose-500/20 space-y-2.5">
+                <p className="text-xs font-semibold text-rose-300">
+                  You are about to permanently delete:
+                </p>
+                <ul className="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+                  <li>All event RSVPs (Going & Interested) will be permanently canceled</li>
+                  <li>Digital check-in passes and QR entry codes will be invalidated</li>
+                  <li>Live calendar sync feed token will be revoked immediately</li>
+                  <li>All club memberships and officer roles will be removed</li>
+                </ul>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs text-slate-300 block">
+                  To confirm, type <span className="font-bold text-white bg-slate-800 px-1.5 py-0.5 rounded">delete my account</span> below:
+                </label>
+                <input
+                  type="text"
+                  value={deleteConfirmation}
+                  onChange={(e) => setDeleteConfirmation(e.target.value)}
+                  placeholder='Type "delete my account"'
+                  disabled={isDeleting}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition"
+                />
+              </div>
+
+              {deleteError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{deleteError}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(false)}
+                  disabled={isDeleting}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={!isDeleteAllowed || isDeleting}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+                    isDeleteAllowed && !isDeleting
+                      ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/30'
+                      : 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                  }`}
+                >
+                  {isDeleting ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Deleting Account...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Account Permanently</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}

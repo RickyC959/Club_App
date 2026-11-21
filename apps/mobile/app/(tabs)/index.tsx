@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Modal,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,6 +46,10 @@ export default function CalendarScreen() {
 
   // Quick-Triage Bottom Sheet State
   const [triageEvent, setTriageEvent] = useState<any>(null);
+
+  // Tablet Viewport
+  const { width: windowWidth } = useWindowDimensions();
+  const isTablet = windowWidth >= 768;
 
   const loadCalendar = async () => {
     if (!user) {
@@ -242,8 +247,9 @@ export default function CalendarScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Top Header Bar */}
-      <View style={styles.header}>
+      <View style={[styles.innerWrapper, isTablet && styles.innerWrapperTablet]}>
+        {/* Top Header Bar */}
+        <View style={styles.header}>
         {/* Hub Switcher Pill */}
         <TouchableOpacity style={styles.hubPill} activeOpacity={0.7}>
           <Text style={styles.hubPillText}>BU (Boston Univ) ▾</Text>
@@ -563,11 +569,11 @@ export default function CalendarScreen() {
       {triageEvent && (
         <Modal transparent animationType="slide" visible={!!triageEvent}>
           <TouchableOpacity
-            style={styles.modalOverlay}
+            style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}
             activeOpacity={1}
             onPress={() => setTriageEvent(null)}
           >
-            <View style={styles.bottomSheet}>
+            <View style={[styles.bottomSheet, isTablet && styles.bottomSheetTablet]}>
               <View style={styles.sheetHandle} />
               <Text style={styles.sheetTitle} numberOfLines={1}>
                 {triageEvent.title}
@@ -605,6 +611,7 @@ export default function CalendarScreen() {
           </TouchableOpacity>
         </Modal>
       )}
+      </View>
     </View>
   );
 }
@@ -1104,5 +1111,25 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontSize: 14,
     fontWeight: '600',
+  },
+  innerWrapper: {
+    flex: 1,
+    width: '100%',
+  },
+  innerWrapperTablet: {
+    maxWidth: 840,
+    alignSelf: 'center',
+  },
+  modalOverlayTablet: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  bottomSheetTablet: {
+    maxWidth: 520,
+    width: '100%',
+    borderRadius: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
 });

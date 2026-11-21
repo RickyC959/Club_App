@@ -87,4 +87,28 @@ describe('Profile and App Customization Settings', () => {
     const undefinedSetting: boolean | undefined = undefined;
     assert.equal(Boolean(undefinedSetting), false);
   });
+
+  it('validates GitHub-style account deletion confirmation phrases', () => {
+    const userEmail = 'student@bu.edu';
+
+    function isDeletionConfirmed(input: string, email?: string): boolean {
+      const normalized = input.trim().toLowerCase();
+      return (
+        normalized === 'delete my account' ||
+        (Boolean(email) && normalized === (email || '').toLowerCase())
+      );
+    }
+
+    assert.equal(isDeletionConfirmed('delete my account'), true);
+    assert.equal(isDeletionConfirmed('  Delete My Account  '), true);
+    assert.equal(isDeletionConfirmed('student@bu.edu', userEmail), true);
+    assert.equal(isDeletionConfirmed('STUDENT@BU.EDU', userEmail), true);
+
+    // Partial strings or typos must fail
+    assert.equal(isDeletionConfirmed('delete'), false);
+    assert.equal(isDeletionConfirmed('delete my accoun'), false);
+    assert.equal(isDeletionConfirmed('delete my account please'), false);
+    assert.equal(isDeletionConfirmed('wrong@bu.edu', userEmail), false);
+    assert.equal(isDeletionConfirmed(''), false);
+  });
 });

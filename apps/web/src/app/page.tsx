@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -54,7 +55,10 @@ interface EventItem {
   };
 }
 
-export default function HomePage() {
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const notice = searchParams.get('notice');
+
   const { user } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -157,6 +161,13 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <Navbar />
+
+      {notice === 'account_deleted' && (
+        <div className="bg-emerald-500/15 border-b border-emerald-500/30 py-3.5 px-4 text-center text-xs sm:text-sm font-semibold text-emerald-300 flex items-center justify-center gap-2 animate-in fade-in duration-300">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>Your ClubHub account and all associated personal data have been permanently removed.</span>
+        </div>
+      )}
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-16 pb-20 sm:pt-24 sm:pb-28 border-b border-slate-800/80 bg-gradient-to-b from-indigo-950/20 via-slate-950 to-slate-950">
@@ -616,5 +627,19 @@ export default function HomePage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }
