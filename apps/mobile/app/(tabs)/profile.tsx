@@ -296,16 +296,16 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.colorPaletteRow}>
               {ACCENT_COLOR_OPTIONS.map((c) => {
-                const isSelected = settings.accentColor === c.value;
+                const isSelected = settings.accentColor === c.hex;
                 return (
                   <TouchableOpacity
-                    key={c.value}
+                    key={c.hex}
                     style={[
                       styles.colorCircle,
-                      { backgroundColor: c.value },
+                      { backgroundColor: c.hex },
                       isSelected && styles.colorCircleSelected,
                     ]}
-                    onPress={() => handleUpdateSetting({ accentColor: c.value })}
+                    onPress={() => handleUpdateSetting({ accentColor: c.hex })}
                     activeOpacity={0.8}
                   >
                     {isSelected && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}

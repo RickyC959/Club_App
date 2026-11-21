@@ -73,11 +73,11 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 };
 
 export const ACCENT_COLOR_OPTIONS = [
-  { name: 'Indigo', value: '#6366F1' },
-  { name: 'BU Crimson', value: '#CC0000' },
-  { name: 'Emerald', value: '#10B981' },
-  { name: 'Amber', value: '#F59E0B' },
-  { name: 'Electric Sky', value: '#0284C7' },
+  { name: 'Indigo', hex: '#6366F1' },
+  { name: 'BU Crimson', hex: '#CC0000' },
+  { name: 'Emerald', hex: '#10B981' },
+  { name: 'Amber', hex: '#F59E0B' },
+  { name: 'Electric Sky', hex: '#0284C7' },
 ];
 
 const SETTINGS_KEY = 'clubhub_user_settings';
