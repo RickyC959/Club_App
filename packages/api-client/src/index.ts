@@ -61,10 +61,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       const resp = await execPromise;
       return resp.clone();
     } finally {
-      // Retain briefly (300ms) to coalesce synchronous or render-cascade duplicate requests
-      setTimeout(() => {
-        inFlightRequests.delete(cacheKey);
-      }, 300);
+      inFlightRequests.delete(cacheKey);
     }
   };
 

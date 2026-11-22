@@ -1,6 +1,6 @@
 import uuid
 import csv
-from typing import List, Optional
+from typing import List, Optional, Literal
 from datetime import datetime, timedelta
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -98,7 +98,7 @@ class UpdateEventRequest(Schema):
     max_capacity: Optional[int] = None
 
 class UpdateEventStateRequest(Schema):
-    rsvp_status: Optional[str] = None
+    rsvp_status: Optional[Literal['going', 'interested', 'waitlisted', 'none']] = None
     is_hidden: Optional[bool] = None
 
 class InviteCoHostRequest(Schema):

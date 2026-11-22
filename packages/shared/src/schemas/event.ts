@@ -9,11 +9,11 @@ export const EventVisibilityEnum = z.enum(['hub_only', 'public']);
 export const RsvpStatusEnum = z.enum(['going', 'interested', 'waitlisted', 'none']);
 
 export const BaseEventSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(200),
+  title: z.string().trim().min(1, 'Title is required').max(200),
   description: z.string().default(''),
   start_time: z.string().datetime({ message: 'Invalid start time ISO format' }),
   end_time: z.string().datetime({ message: 'Invalid end time ISO format' }),
-  location_name: z.string().min(1, 'Location name is required'),
+  location_name: z.string().trim().min(1, 'Location name is required'),
   location_address: z.string().default(''),
   flyer_image_url: z.string().url().nullable().optional(),
   perks: z.array(PerkEnum).default([]),
