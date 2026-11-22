@@ -21,26 +21,31 @@ import * as Linking from 'expo-linking';
 import { useAuth } from '../../lib/auth-context';
 import { apiClient, getApiBaseUrl } from '../../lib/api';
 import {
-  getAppSettings,
-  saveAppSettings,
   AppSettings,
   ACCENT_COLOR_OPTIONS,
-  DEFAULT_APP_SETTINGS,
   THEME_SCHEMES,
   ThemeSchemeKey,
 } from '../../lib/storage';
+import { useAppTheme } from '../../lib/theme-context';
 import { profileStyles as styles, theme } from '../../assets/styles';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, refreshUser, isLoading } = useAuth();
+  const {
+    scheme,
+    accentColor,
+    setScheme,
+    setAccentColor,
+    settings,
+    updateSettings,
+  } = useAppTheme();
 
   const [hubs, setHubs] = useState<any[]>([]);
   const [loadingHubs, setLoadingHubs] = useState(false);
   const [showHubModal, setShowHubModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [syncUrl, setSyncUrl] = useState('');
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'profile' | 'settings'>('profile');
 
@@ -54,18 +59,9 @@ export default function ProfileScreen() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadSettings() {
-      const s = await getAppSettings();
-      setSettings(s);
-    }
-    loadSettings();
-  }, []);
-
   const handleUpdateSetting = async (partial: Partial<AppSettings>) => {
-    setSettings((prev) => ({ ...prev, ...partial }));
     try {
-      await saveAppSettings(partial);
+      await updateSettings(partial);
     } catch (err) {
       console.error('Failed saving setting:', err);
     }
@@ -104,7 +100,6 @@ export default function ProfileScreen() {
       await Promise.all([
         refreshUser(),
         loadHubs(),
-        getAppSettings().then(setSettings),
       ]);
     } catch (e) {
       // ignore
@@ -198,25 +193,27 @@ export default function ProfileScreen() {
     }
   };
 
+  const primaryColor = accentColor || scheme.primary;
+
   if (isLoading && !user) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={settings.accentColor || theme.colors.primary} />
-        <Text style={styles.loadingText}>Loading your ClubHub profile...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: scheme.background }]}>
+        <ActivityIndicator size="large" color={primaryColor} />
+        <Text style={[styles.loadingText, { color: scheme.textSecondary }]}>Loading your ClubHub profile...</Text>
       </View>
     );
   }
 
   if (!user) {
     return (
-      <View style={styles.centerContainer}>
-        <Ionicons name="person-circle-outline" size={64} color="#64748B" />
-        <Text style={styles.unauthTitle}>Not Signed In</Text>
-        <Text style={styles.unauthSubtitle}>
+      <View style={[styles.centerContainer, { backgroundColor: scheme.background }]}>
+        <Ionicons name="person-circle-outline" size={64} color={scheme.textMuted} />
+        <Text style={[styles.unauthTitle, { color: scheme.text }]}>Not Signed In</Text>
+        <Text style={[styles.unauthSubtitle, { color: scheme.textSecondary }]}>
           Sign in to synchronize your campus events, club memberships, and calendar passes.
         </Text>
         <TouchableOpacity
-          style={[styles.signInButton, { backgroundColor: settings.accentColor || theme.colors.primary }]}
+          style={[styles.signInButton, { backgroundColor: primaryColor }]}
           onPress={() => router.replace('/(onboarding)/auth')}
           activeOpacity={0.8}
         >
@@ -228,42 +225,42 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: scheme.background }]}
       contentContainerStyle={[styles.content, isTablet && styles.contentTablet]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={settings.accentColor || '#6366F1'}
-          colors={[settings.accentColor || '#6366F1']}
+          tintColor={primaryColor}
+          colors={[primaryColor]}
         />
       }
     >
       {/* User Header Card */}
       <View style={styles.profileHeader}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
+        <View style={[styles.avatar, { backgroundColor: scheme.surface, borderColor: primaryColor }]}>
+          <Text style={[styles.avatarText, { color: primaryColor }]}>
             {(user?.name || user?.email || 'U').substring(0, 2).toUpperCase()}
           </Text>
         </View>
-        <Text style={styles.userName}>{user?.name || 'ClubHub Explorer'}</Text>
-        <Text style={styles.userEmail}>{user?.email}</Text>
+        <Text style={[styles.userName, { color: scheme.text }]}>{user?.name || 'ClubHub Explorer'}</Text>
+        <Text style={[styles.userEmail, { color: scheme.textSecondary }]}>{user?.email}</Text>
         {Boolean(user?.edu_email) ? (
-          <View style={styles.eduBadge}>
-            <Ionicons name="school" size={13} color="#38BDF8" />
-            <Text style={styles.eduBadgeText}>{user.edu_email}</Text>
+          <View style={[styles.eduBadge, { backgroundColor: scheme.badgeBg, borderColor: scheme.badgeText }]}>
+            <Ionicons name="school" size={13} color={scheme.badgeText} />
+            <Text style={[styles.eduBadgeText, { color: scheme.badgeText }]}>{user.edu_email}</Text>
           </View>
         ) : null}
       </View>
 
       {/* Profile / Settings In-Screen Tab Selector */}
-      <View style={styles.profileTabBar}>
+      <View style={[styles.profileTabBar, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
         <TouchableOpacity
           style={[
             styles.profileTabBtn,
             activeTab === 'profile' && [
               styles.profileTabBtnActive,
-              { backgroundColor: settings.accentColor || theme.colors.primary },
+              { backgroundColor: primaryColor },
             ],
           ]}
           onPress={() => setActiveTab('profile')}
@@ -272,11 +269,12 @@ export default function ProfileScreen() {
           <Ionicons
             name="person-outline"
             size={16}
-            color={activeTab === 'profile' ? '#FFFFFF' : '#94A3B8'}
+            color={activeTab === 'profile' ? '#FFFFFF' : scheme.textSecondary}
           />
           <Text
             style={[
               styles.profileTabBtnText,
+              { color: scheme.textSecondary },
               activeTab === 'profile' && styles.profileTabBtnTextActive,
             ]}
           >
@@ -289,7 +287,7 @@ export default function ProfileScreen() {
             styles.profileTabBtn,
             activeTab === 'settings' && [
               styles.profileTabBtnActive,
-              { backgroundColor: settings.accentColor || theme.colors.primary },
+              { backgroundColor: primaryColor },
             ],
           ]}
           onPress={() => setActiveTab('settings')}
@@ -298,11 +296,12 @@ export default function ProfileScreen() {
           <Ionicons
             name="settings-outline"
             size={16}
-            color={activeTab === 'settings' ? '#FFFFFF' : '#94A3B8'}
+            color={activeTab === 'settings' ? '#FFFFFF' : scheme.textSecondary}
           />
           <Text
             style={[
               styles.profileTabBtnText,
+              { color: scheme.textSecondary },
               activeTab === 'settings' && styles.profileTabBtnTextActive,
             ]}
           >
@@ -315,52 +314,52 @@ export default function ProfileScreen() {
         <>
           {/* Hub Switcher Row */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Active Hub</Text>
+            <Text style={[styles.sectionTitle, { color: scheme.text }]}>Active Hub</Text>
             <TouchableOpacity
-              style={styles.cardRow}
+              style={[styles.cardRow, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
               activeOpacity={0.8}
               onPress={() => setShowHubModal(true)}
             >
               <View style={styles.cardRowLeft}>
-                <View style={styles.iconCircle}>
-                  <Ionicons name="business" size={20} color={theme.colors.accent} />
+                <View style={[styles.iconCircle, { backgroundColor: `${primaryColor}20` }]}>
+                  <Ionicons name="business" size={20} color={primaryColor} />
                 </View>
                 <View>
-                  <Text style={styles.cardRowTitle}>{currentHub?.name || 'Boston University'}</Text>
-                  <Text style={styles.cardRowSubtitle}>
+                  <Text style={[styles.cardRowTitle, { color: scheme.text }]}>{currentHub?.name || 'Boston University'}</Text>
+                  <Text style={[styles.cardRowSubtitle, { color: scheme.textSecondary }]}>
                     {currentHub?.type === 'university' ? 'Campus Hub' : 'City Hub'} • Tap to switch
                   </Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+              <Ionicons name="chevron-forward" size={18} color={scheme.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* 1-TAP CALENDAR SYNC FEED */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Calendar Sync</Text>
-            <View style={styles.syncCard}>
+            <Text style={[styles.sectionTitle, { color: scheme.text }]}>Calendar Sync</Text>
+            <View style={[styles.syncCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
               <View style={styles.syncHeader}>
-                <View style={styles.syncIconContainer}>
-                  <Ionicons name="calendar" size={24} color={theme.colors.accent} />
+                <View style={[styles.syncIconContainer, { backgroundColor: `${primaryColor}20` }]}>
+                  <Ionicons name="calendar" size={24} color={primaryColor} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.syncTitle}>Live iCal Feed</Text>
-                  <Text style={styles.syncSubtitle}>
+                  <Text style={[styles.syncTitle, { color: scheme.text }]}>Live iCal Feed</Text>
+                  <Text style={[styles.syncSubtitle, { color: scheme.textSecondary }]}>
                     Syncs all your RSVPs and followed club events automatically.
                   </Text>
                 </View>
               </View>
 
-              <View style={styles.urlBox}>
-                <Text style={styles.urlText} numberOfLines={1} ellipsizeMode="middle">
+              <View style={[styles.urlBox, { backgroundColor: scheme.background, borderColor: scheme.border }]}>
+                <Text style={[styles.urlText, { color: scheme.textSecondary }]} numberOfLines={1} ellipsizeMode="middle">
                   {syncUrl || 'Generating feed URL...'}
                 </Text>
               </View>
 
               <View style={styles.syncActions}>
                 <TouchableOpacity
-                  style={styles.syncBtnPrimary}
+                  style={[styles.syncBtnPrimary, { backgroundColor: primaryColor }]}
                   onPress={handleOpenCalendar}
                   activeOpacity={0.8}
                 >
@@ -369,22 +368,22 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.syncBtnSecondary}
+                  style={[styles.syncBtnSecondary, { borderColor: scheme.border, backgroundColor: scheme.background }]}
                   onPress={handleCopyFeed}
                   activeOpacity={0.8}
                 >
                   <Ionicons
                     name={copied ? 'checkmark' : 'copy-outline'}
                     size={16}
-                    color={theme.colors.accent}
+                    color={primaryColor}
                   />
-                  <Text style={styles.syncBtnSecondaryText}>
+                  <Text style={[styles.syncBtnSecondaryText, { color: scheme.text }]}>
                     {copied ? 'Copied' : 'Share URL'}
                   </Text>
                 </TouchableOpacity>
               </View>
               {/* Continuous Subscription Disclosure (FTC & California ARL) */}
-              <Text style={styles.syncDisclosures}>
+              <Text style={[styles.syncDisclosures, { color: scheme.textMuted }]}>
                 Continuous Subscription: Synchronizes RSVP'd events continuously to your calendar app. Free campus tier ($0.00). Cancel or revoke anytime in Danger Zone.
               </Text>
             </View>
@@ -392,44 +391,44 @@ export default function ProfileScreen() {
 
           {/* WEB STUDIO DESKTOP QR LOGIN */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Officer Tools</Text>
+            <Text style={[styles.sectionTitle, { color: scheme.text }]}>Officer Tools</Text>
             <TouchableOpacity
-              style={styles.cardRow}
+              style={[styles.cardRow, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
               activeOpacity={0.8}
               onPress={() => router.push('/qr-scanner')}
             >
               <View style={styles.cardRowLeft}>
-                <View style={[styles.iconCircle, { backgroundColor: '#312E81' }]}>
-                  <Ionicons name="qr-code-outline" size={20} color={theme.colors.accentLight} />
+                <View style={[styles.iconCircle, { backgroundColor: `${primaryColor}20` }]}>
+                  <Ionicons name="qr-code-outline" size={20} color={primaryColor} />
                 </View>
                 <View>
-                  <Text style={styles.cardRowTitle}>Scan QR for Web Studio</Text>
-                  <Text style={styles.cardRowSubtitle}>
+                  <Text style={[styles.cardRowTitle, { color: scheme.text }]}>Scan QR for Web Studio</Text>
+                  <Text style={[styles.cardRowSubtitle, { color: scheme.textSecondary }]}>
                     Instantly sign in on your laptop browser
                   </Text>
                 </View>
               </View>
-              <Ionicons name="scan-outline" size={20} color={theme.colors.accent} />
+              <Ionicons name="scan-outline" size={20} color={primaryColor} />
             </TouchableOpacity>
           </View>
 
           {/* INTEREST TAGS */}
           <View style={styles.section}>
             <View style={styles.sectionHeaderBetween}>
-              <Text style={styles.sectionTitle}>Your Interests</Text>
+              <Text style={[styles.sectionTitle, { color: scheme.text }]}>Your Interests</Text>
               <TouchableOpacity onPress={() => router.push('/(onboarding)/interests')}>
-                <Text style={styles.editLink}>Edit</Text>
+                <Text style={[styles.editLink, { color: primaryColor }]}>Edit</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.tagsContainer}>
               {user?.interest_tags && user.interest_tags.length > 0 ? (
                 user.interest_tags.map((tag, idx) => (
-                  <View key={idx} style={styles.tagBadge}>
-                    <Text style={styles.tagText}>#{tag}</Text>
+                  <View key={idx} style={[styles.tagBadge, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+                    <Text style={[styles.tagText, { color: scheme.accent }]}>#{tag}</Text>
                   </View>
                 ))
               ) : (
-                <Text style={styles.noTagsText}>No interests selected. Tap Edit to personalize.</Text>
+                <Text style={[styles.noTagsText, { color: scheme.textMuted }]}>No interests selected. Tap Edit to personalize.</Text>
               )}
             </View>
           </View>
@@ -451,79 +450,75 @@ export default function ProfileScreen() {
           {/* APP CUSTOMIZATION & PREFERENCES */}
           <View style={styles.section}>
             <View style={styles.sectionHeaderBetween}>
-              <Text style={styles.sectionTitle}>App Preferences & Customization</Text>
-              <View style={[styles.savedBadge, { borderColor: settings.accentColor }]}>
-                <Text style={[styles.savedBadgeText, { color: settings.accentColor }]}>Saved</Text>
+              <Text style={[styles.sectionTitle, { color: scheme.text }]}>App Preferences & Customization</Text>
+              <View style={[styles.savedBadge, { borderColor: primaryColor }]}>
+                <Text style={[styles.savedBadgeText, { color: primaryColor }]}>Saved</Text>
               </View>
             </View>
 
-            <View style={styles.settingsCard}>
+            <View style={[styles.settingsCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
               {/* Campus Color Scheme Presets */}
               <View style={styles.settingItem}>
                 <View style={styles.settingLabelRow}>
-                  <Ionicons name="color-filter-outline" size={18} color={settings.accentColor} />
-                  <Text style={styles.settingLabel}>Campus Theme Schemes</Text>
+                  <Ionicons name="color-filter-outline" size={18} color={primaryColor} />
+                  <Text style={[styles.settingLabel, { color: scheme.text }]}>Campus Theme Schemes</Text>
                 </View>
-                <Text style={styles.settingSubtext}>
+                <Text style={[styles.settingSubtext, { color: scheme.textSecondary }]}>
                   Curated palettes optimized for student focus, reading, creativity, and competition
                 </Text>
 
                 <View style={{ marginTop: 12 }}>
                   {(Object.keys(THEME_SCHEMES) as ThemeSchemeKey[]).map((sKey) => {
-                    const scheme = THEME_SCHEMES[sKey];
+                    const s = THEME_SCHEMES[sKey];
                     const isSelected = (settings.themeScheme || 'modern_stem') === sKey;
                     return (
                       <TouchableOpacity
                         key={sKey}
                         style={[
                           styles.schemeCard,
+                          { backgroundColor: scheme.surface, borderColor: scheme.border },
                           isSelected && [
                             styles.schemeCardActive,
-                            { borderColor: scheme.primary },
+                            { borderColor: s.primary, backgroundColor: `${s.primary}18` },
                           ],
                         ]}
-                        onPress={() =>
-                          handleUpdateSetting({
-                            themeScheme: sKey,
-                            accentColor: scheme.primary,
-                          })
-                        }
+                        onPress={() => setScheme(sKey)}
                         activeOpacity={0.85}
                       >
                         <View style={styles.schemeHeaderRow}>
                           <View style={styles.schemeTitleLeft}>
                             <Ionicons
-                              name={scheme.icon as any}
+                              name={s.icon as any}
                               size={18}
-                              color={isSelected ? scheme.primary : '#94A3B8'}
+                              color={isSelected ? s.primary : scheme.textSecondary}
                             />
-                            <Text style={styles.schemeName}>{scheme.name}</Text>
+                            <Text style={[styles.schemeName, { color: scheme.text }]}>{s.name}</Text>
                           </View>
                           <Ionicons
                             name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                             size={18}
-                            color={isSelected ? scheme.primary : '#64748B'}
+                            color={isSelected ? s.primary : scheme.textMuted}
                           />
                         </View>
 
                         <Text
                           style={[
                             styles.schemeTagline,
-                            { color: isSelected ? scheme.primary : '#94A3B8' },
+                            { color: isSelected ? s.primary : scheme.textSecondary },
                           ]}
                         >
-                          {scheme.tagline}
+                          {s.tagline}
                         </Text>
-                        <Text style={styles.schemeDescription}>{scheme.description}</Text>
+                        <Text style={[styles.schemeDescription, { color: scheme.textSecondary }]}>{s.description}</Text>
 
                         <View style={styles.schemeSwatchesRow}>
-                          {scheme.swatches.map((colorHex, sIdx) => (
+                          {s.swatches.map((colorHex, sIdx) => (
                             <View
                               key={sIdx}
                               style={[styles.schemeSwatch, { backgroundColor: colorHex }]}
                             />
                           ))}
-                          <Text style={styles.schemeSwatchLabel}>
+                          <Text style={[styles.schemeSwatchLabel, { color: scheme.textSecondary }]}>
                             {sKey === 'scholarly'
                               ? 'Navy • Gold • Off-White'
                               : sKey === 'modern_stem'
@@ -540,11 +535,11 @@ export default function ProfileScreen() {
               </View>
 
               {/* Accent Color Override */}
-              <View style={styles.settingDivider} />
+              <View style={[styles.settingDivider, { backgroundColor: scheme.border }]} />
               <View style={styles.settingItem}>
                 <View style={styles.settingLabelRow}>
-                  <Ionicons name="color-palette-outline" size={18} color={settings.accentColor} />
-                  <Text style={styles.settingLabel}>Custom Accent Swatches</Text>
+                  <Ionicons name="color-palette-outline" size={18} color={primaryColor} />
+                  <Text style={[styles.settingLabel, { color: scheme.text }]}>Custom Accent Swatches</Text>
                 </View>
                 <View style={styles.colorPaletteRow}>
                   {ACCENT_COLOR_OPTIONS.map((c) => {
@@ -557,7 +552,7 @@ export default function ProfileScreen() {
                           { backgroundColor: c.hex },
                           isSelected && styles.colorCircleSelected,
                         ]}
-                        onPress={() => handleUpdateSetting({ accentColor: c.hex })}
+                        onPress={() => setAccentColor(c.hex)}
                         activeOpacity={0.8}
                       >
                         {isSelected && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
@@ -568,13 +563,13 @@ export default function ProfileScreen() {
               </View>
 
               {/* Default Calendar View */}
-              <View style={styles.settingDivider} />
+              <View style={[styles.settingDivider, { backgroundColor: scheme.border }]} />
               <View style={styles.settingItem}>
                 <View style={styles.settingLabelRow}>
-                  <Ionicons name="calendar-outline" size={18} color="#94A3B8" />
-                  <Text style={styles.settingLabel}>Default Calendar View</Text>
+                  <Ionicons name="calendar-outline" size={18} color={scheme.textSecondary} />
+                  <Text style={[styles.settingLabel, { color: scheme.text }]}>Default Calendar View</Text>
                 </View>
-                <View style={styles.segmentContainer}>
+                <View style={[styles.segmentContainer, { backgroundColor: scheme.background, borderColor: scheme.border }]}>
                   {(['agenda', 'week', 'month'] as const).map((viewKey) => {
                     const active = settings.defaultView === viewKey;
                     return (
@@ -582,12 +577,12 @@ export default function ProfileScreen() {
                         key={viewKey}
                         style={[
                           styles.segmentBtn,
-                          active && { backgroundColor: settings.accentColor },
+                          active && { backgroundColor: primaryColor },
                         ]}
                         onPress={() => handleUpdateSetting({ defaultView: viewKey })}
                         activeOpacity={0.8}
                       >
-                        <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                        <Text style={[styles.segmentBtnText, { color: scheme.textSecondary }, active && styles.segmentBtnTextActive]}>
                           {viewKey.charAt(0).toUpperCase() + viewKey.slice(1)}
                         </Text>
                       </TouchableOpacity>
@@ -597,17 +592,17 @@ export default function ProfileScreen() {
               </View>
 
               {/* Default Filter */}
-              <View style={styles.settingDivider} />
+              <View style={[styles.settingDivider, { backgroundColor: scheme.border }]} />
               <View style={styles.settingItem}>
                 <View style={styles.settingLabelRow}>
-                  <Ionicons name="filter-outline" size={18} color="#94A3B8" />
-                  <Text style={styles.settingLabel}>Default Schedule Filter</Text>
+                  <Ionicons name="filter-outline" size={18} color={scheme.textSecondary} />
+                  <Text style={[styles.settingLabel, { color: scheme.text }]}>Default Schedule Filter</Text>
                 </View>
-                <View style={styles.segmentContainer}>
+                <View style={[styles.segmentContainer, { backgroundColor: scheme.background, borderColor: scheme.border }]}>
                   <TouchableOpacity
                     style={[
                       styles.segmentBtn,
-                      settings.defaultFilter === 'all_followed' && { backgroundColor: settings.accentColor },
+                      settings.defaultFilter === 'all_followed' && { backgroundColor: primaryColor },
                     ]}
                     onPress={() => handleUpdateSetting({ defaultFilter: 'all_followed' })}
                     activeOpacity={0.8}
@@ -615,6 +610,7 @@ export default function ProfileScreen() {
                     <Text
                       style={[
                         styles.segmentBtnText,
+                        { color: scheme.textSecondary },
                         settings.defaultFilter === 'all_followed' && styles.segmentBtnTextActive,
                       ]}
                     >
@@ -624,7 +620,7 @@ export default function ProfileScreen() {
                   <TouchableOpacity
                     style={[
                       styles.segmentBtn,
-                      settings.defaultFilter === 'my_schedule' && { backgroundColor: settings.accentColor },
+                      settings.defaultFilter === 'my_schedule' && { backgroundColor: primaryColor },
                     ]}
                     onPress={() => handleUpdateSetting({ defaultFilter: 'my_schedule' })}
                     activeOpacity={0.8}
@@ -632,6 +628,7 @@ export default function ProfileScreen() {
                     <Text
                       style={[
                         styles.segmentBtnText,
+                        { color: scheme.textSecondary },
                         settings.defaultFilter === 'my_schedule' && styles.segmentBtnTextActive,
                       ]}
                     >
@@ -642,34 +639,34 @@ export default function ProfileScreen() {
               </View>
 
               {/* Day-of Announcements Switch */}
-              <View style={styles.settingDivider} />
+              <View style={[styles.settingDivider, { backgroundColor: scheme.border }]} />
               <View style={styles.settingSwitchRow}>
                 <View style={{ flex: 1, paddingRight: 12 }}>
                   <View style={styles.settingLabelRow}>
-                    <Ionicons name="notifications-outline" size={18} color="#94A3B8" />
-                    <Text style={styles.settingLabel}>Day-of Announcements</Text>
+                    <Ionicons name="notifications-outline" size={18} color={scheme.textSecondary} />
+                    <Text style={[styles.settingLabel, { color: scheme.text }]}>Day-of Announcements</Text>
                   </View>
-                  <Text style={styles.settingSubtext}>
+                  <Text style={[styles.settingSubtext, { color: scheme.textSecondary }]}>
                     Receive urgent push updates and room changes on event days
                   </Text>
                 </View>
                 <Switch
                   value={Boolean(settings.dayOfAnnouncements)}
                   onValueChange={(val) => handleUpdateSetting({ dayOfAnnouncements: val })}
-                  trackColor={{ false: '#334155', true: settings.accentColor }}
-                  thumbColor={Boolean(settings.dayOfAnnouncements) ? '#FFFFFF' : '#94A3B8'}
+                  trackColor={{ false: scheme.border, true: primaryColor }}
+                  thumbColor={Boolean(settings.dayOfAnnouncements) ? '#FFFFFF' : scheme.textSecondary}
                 />
               </View>
 
               {/* Event Reminders */}
-              <View style={styles.settingDivider} />
+              <View style={[styles.settingDivider, { backgroundColor: scheme.border }]} />
               <View style={styles.settingItem}>
                 <View style={styles.settingLabelRow}>
-                  <Ionicons name="alarm-outline" size={18} color="#94A3B8" />
-                  <Text style={styles.settingLabel}>Event Reminders</Text>
+                  <Ionicons name="alarm-outline" size={18} color={scheme.textSecondary} />
+                  <Text style={[styles.settingLabel, { color: scheme.text }]}>Event Reminders</Text>
                 </View>
-                <Text style={styles.settingSubtext}>Notification lead time for your RSVPs</Text>
-                <View style={[styles.segmentContainer, { marginTop: 8 }]}>
+                <Text style={[styles.settingSubtext, { color: scheme.textSecondary }]}>Notification lead time for your RSVPs</Text>
+                <View style={[styles.segmentContainer, { backgroundColor: scheme.background, borderColor: scheme.border, marginTop: 8 }]}>
                   {([
                     { key: '1h', label: '1h Before' },
                     { key: '24h', label: '24h Before' },
@@ -681,12 +678,12 @@ export default function ProfileScreen() {
                         key={opt.key}
                         style={[
                           styles.segmentBtn,
-                          active && { backgroundColor: settings.accentColor },
+                          active && { backgroundColor: primaryColor },
                         ]}
                         onPress={() => handleUpdateSetting({ eventReminders: opt.key })}
                         activeOpacity={0.8}
                       >
-                        <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                        <Text style={[styles.segmentBtnText, { color: scheme.textSecondary }, active && styles.segmentBtnTextActive]}>
                           {opt.label}
                         </Text>
                       </TouchableOpacity>
@@ -696,22 +693,22 @@ export default function ProfileScreen() {
               </View>
 
               {/* Privacy: Public Attendee Roster */}
-              <View style={styles.settingDivider} />
+              <View style={[styles.settingDivider, { backgroundColor: scheme.border }]} />
               <View style={styles.settingSwitchRow}>
                 <View style={{ flex: 1, paddingRight: 12 }}>
                   <View style={styles.settingLabelRow}>
-                    <Ionicons name="eye-outline" size={18} color="#94A3B8" />
-                    <Text style={styles.settingLabel}>Public Attendee Roster</Text>
+                    <Ionicons name="eye-outline" size={18} color={scheme.textSecondary} />
+                    <Text style={[styles.settingLabel, { color: scheme.text }]}>Public Attendee Roster</Text>
                   </View>
-                  <Text style={styles.settingSubtext}>
+                  <Text style={[styles.settingSubtext, { color: scheme.textSecondary }]}>
                     Show your name & avatar in attendee lists for events you attend
                   </Text>
                 </View>
                 <Switch
                   value={Boolean(settings.showOnPublicRoster)}
                   onValueChange={(val) => handleUpdateSetting({ showOnPublicRoster: val })}
-                  trackColor={{ false: '#334155', true: settings.accentColor }}
-                  thumbColor={Boolean(settings.showOnPublicRoster) ? '#FFFFFF' : '#94A3B8'}
+                  trackColor={{ false: scheme.border, true: primaryColor }}
+                  thumbColor={Boolean(settings.showOnPublicRoster) ? '#FFFFFF' : scheme.textSecondary}
                 />
               </View>
             </View>
@@ -731,12 +728,12 @@ export default function ProfileScreen() {
 
           {/* DANGER ZONE: ACCOUNT DELETION */}
           <View style={styles.section}>
-            <View style={styles.dangerZoneCard}>
+            <View style={[styles.dangerZoneCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
               <View style={styles.dangerHeaderRow}>
                 <Ionicons name="warning-outline" size={20} color="#EF4444" />
-                <Text style={styles.dangerTitle}>Danger Zone</Text>
+                <Text style={[styles.dangerTitle, { color: scheme.text }]}>Danger Zone</Text>
               </View>
-              <Text style={styles.dangerDescription}>
+              <Text style={[styles.dangerDescription, { color: scheme.textSecondary }]}>
                 Permanently delete your ClubHub account, cancel all event RSVPs, revoke your digital passes, and remove club memberships.
               </Text>
               <TouchableOpacity
@@ -756,7 +753,7 @@ export default function ProfileScreen() {
         </>
       )}
 
-      <Text style={styles.versionText}>ClubHub Mobile v1.0.0 (Build 42)</Text>
+      <Text style={[styles.versionText, { color: scheme.textMuted }]}>ClubHub Mobile v1.0.0 (Build 42)</Text>
 
       {/* Hub Switcher Modal */}
       <Modal
@@ -766,25 +763,25 @@ export default function ProfileScreen() {
         onRequestClose={() => setShowHubModal(false)}
       >
         <View style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}>
-          <View style={[styles.modalContent, isTablet && styles.modalContentTablet]}>
+          <View style={[styles.modalContent, { backgroundColor: scheme.surface, borderColor: scheme.border }, isTablet && styles.modalContentTablet]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Campus Hub</Text>
+              <Text style={[styles.modalTitle, { color: scheme.text }]}>Select Campus Hub</Text>
               <TouchableOpacity onPress={() => setShowHubModal(false)}>
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={scheme.textSecondary} />
               </TouchableOpacity>
             </View>
 
             {loadingHubs && hubs.length === 0 ? (
               <View style={styles.hubLoadingBox}>
-                <ActivityIndicator size="small" color={theme.colors.accent} />
-                <Text style={styles.hubLoadingText}>Loading campus hubs...</Text>
+                <ActivityIndicator size="small" color={primaryColor} />
+                <Text style={[styles.hubLoadingText, { color: scheme.textSecondary }]}>Loading campus hubs...</Text>
               </View>
             ) : hubs.length === 0 ? (
               <View style={styles.hubLoadingBox}>
-                <Text style={styles.hubLoadingText}>Could not load campus hubs.</Text>
+                <Text style={[styles.hubLoadingText, { color: scheme.textSecondary }]}>Could not load campus hubs.</Text>
                 <TouchableOpacity style={styles.retryBtn} onPress={loadHubs} activeOpacity={0.8}>
-                  <Ionicons name="refresh" size={14} color={theme.colors.accent} />
-                  <Text style={styles.retryBtnText}>Retry</Text>
+                  <Ionicons name="refresh" size={14} color={primaryColor} />
+                  <Text style={[styles.retryBtnText, { color: primaryColor }]}>Retry</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -793,16 +790,16 @@ export default function ProfileScreen() {
                 return (
                   <TouchableOpacity
                     key={hub.id}
-                    style={[styles.hubOption, isSelected && styles.hubOptionSelected]}
+                    style={[styles.hubOption, { backgroundColor: scheme.background, borderColor: scheme.border }, isSelected && { borderColor: primaryColor }]}
                     onPress={() => handleSelectHub(hub.id)}
                   >
                     <View>
-                      <Text style={[styles.hubOptionName, isSelected && styles.hubOptionNameSelected]}>
+                      <Text style={[styles.hubOptionName, { color: scheme.text }, isSelected && { color: primaryColor, fontWeight: '700' }]}>
                         {hub.name}
                       </Text>
-                      <Text style={styles.hubOptionDomain}>{hub.email_domain || hub.slug}</Text>
+                      <Text style={[styles.hubOptionDomain, { color: scheme.textSecondary }]}>{hub.email_domain || hub.slug}</Text>
                     </View>
-                    {isSelected && <Ionicons name="checkmark" size={20} color={theme.colors.accent} />}
+                    {isSelected && <Ionicons name="checkmark" size={20} color={primaryColor} />}
                   </TouchableOpacity>
                 );
               })
@@ -824,15 +821,15 @@ export default function ProfileScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}
         >
-          <View style={[styles.deleteModalContent, isTablet && styles.modalContentTablet]}>
+          <View style={[styles.deleteModalContent, { backgroundColor: scheme.surface, borderColor: scheme.border }, isTablet && styles.modalContentTablet]}>
             <View style={styles.deleteModalHeader}>
               <View style={styles.deleteModalHeaderLeft}>
                 <View style={styles.deleteShieldIcon}>
                   <Ionicons name="shield-outline" size={22} color="#EF4444" />
                 </View>
                 <View>
-                  <Text style={styles.deleteModalTitle}>Delete Account</Text>
-                  <Text style={styles.deleteModalSubtitle}>Irreversible destructive action</Text>
+                  <Text style={[styles.deleteModalTitle, { color: scheme.text }]}>Delete Account</Text>
+                  <Text style={[styles.deleteModalSubtitle, { color: scheme.textSecondary }]}>Irreversible destructive action</Text>
                 </View>
               </View>
               <TouchableOpacity
@@ -840,40 +837,40 @@ export default function ProfileScreen() {
                 disabled={isDeleting}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Ionicons name="close" size={22} color="#94A3B8" />
+                <Ionicons name="close" size={22} color={scheme.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            <View style={styles.consequencesCard}>
-              <Text style={styles.consequencesHeading}>You are about to permanently delete:</Text>
+            <View style={[styles.consequencesCard, { backgroundColor: scheme.background, borderColor: scheme.border }]}>
+              <Text style={[styles.consequencesHeading, { color: scheme.text }]}>You are about to permanently delete:</Text>
               <View style={styles.consequenceItem}>
                 <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
-                <Text style={styles.consequenceText}>All event RSVPs (Going & Interested) canceled</Text>
+                <Text style={[styles.consequenceText, { color: scheme.textSecondary }]}>All event RSVPs (Going & Interested) canceled</Text>
               </View>
               <View style={styles.consequenceItem}>
                 <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
-                <Text style={styles.consequenceText}>Digital check-in passes and QR codes invalidated</Text>
+                <Text style={[styles.consequenceText, { color: scheme.textSecondary }]}>Digital check-in passes and QR codes invalidated</Text>
               </View>
               <View style={styles.consequenceItem}>
                 <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
-                <Text style={styles.consequenceText}>Live calendar sync feed token revoked</Text>
+                <Text style={[styles.consequenceText, { color: scheme.textSecondary }]}>Live calendar sync feed token revoked</Text>
               </View>
               <View style={styles.consequenceItem}>
                 <Ionicons name="close-circle-outline" size={16} color="#EF4444" />
-                <Text style={styles.consequenceText}>All club memberships and officer roles removed</Text>
+                <Text style={[styles.consequenceText, { color: scheme.textSecondary }]}>All club memberships and officer roles removed</Text>
               </View>
             </View>
 
-            <Text style={styles.confirmationInstruction}>
-              To confirm deletion, type <Text style={styles.boldConfirmationTarget}>delete my account</Text> below:
+            <Text style={[styles.confirmationInstruction, { color: scheme.textSecondary }]}>
+              To confirm deletion, type <Text style={[styles.boldConfirmationTarget, { color: scheme.text }]}>delete my account</Text> below:
             </Text>
 
             <TextInput
-              style={styles.confirmationInput}
+              style={[styles.confirmationInput, { backgroundColor: scheme.background, borderColor: scheme.border, color: scheme.text }]}
               value={deleteConfirmationInput}
               onChangeText={setDeleteConfirmationInput}
               placeholder='Type "delete my account"'
-              placeholderTextColor="#64748B"
+              placeholderTextColor={scheme.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
               editable={!isDeleting}
@@ -888,12 +885,12 @@ export default function ProfileScreen() {
 
             <View style={styles.deleteModalActions}>
               <TouchableOpacity
-                style={styles.cancelBtn}
+                style={[styles.cancelBtn, { backgroundColor: scheme.background, borderColor: scheme.border }]}
                 onPress={() => setShowDeleteModal(false)}
                 disabled={isDeleting}
                 activeOpacity={0.8}
               >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+                <Text style={[styles.cancelBtnText, { color: scheme.text }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[

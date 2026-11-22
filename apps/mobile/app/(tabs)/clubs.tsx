@@ -15,10 +15,13 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function ClubsScreen() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
 
   const [allClubs, setAllClubs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,34 +113,34 @@ export default function ClubsScreen() {
     : discoverClubs;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: scheme.background }]}>
       {/* Search Input */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
+      <View style={[styles.searchContainer, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+        <Ionicons name="search" size={18} color={scheme.textMuted} style={{ marginRight: 8 }} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: scheme.text }]}
           placeholder="Search clubs, sports, tech, arts..."
-          placeholderTextColor="#64748B"
+          placeholderTextColor={scheme.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={18} color="#94A3B8" />
+            <Ionicons name="close-circle" size={18} color={scheme.textMuted} />
           </TouchableOpacity>
         )}
       </View>
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#818CF8" />
+          <ActivityIndicator size="large" color={primaryColor} />
         </View>
       ) : (
         <FlatList
           data={[1]} // Single dummy item to use FlatList with nested sections
           keyExtractor={() => 'clubs_root'}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#818CF8" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primaryColor} />
           }
           renderItem={() => (
             <View style={styles.content}>
@@ -145,9 +148,9 @@ export default function ClubsScreen() {
               {managedClubs.length > 0 && !searchQuery.trim() && (
                 <View style={styles.section}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionTitle}>Managed by You</Text>
+                    <Text style={[styles.sectionTitle, { color: scheme.text }]}>Managed by You</Text>
                     <TouchableOpacity
-                      style={styles.createEventBtn}
+                      style={[styles.createEventBtn, { backgroundColor: primaryColor }]}
                       onPress={() => router.push('/create-event')}
                     >
                       <Ionicons name="add" size={16} color="#FFFFFF" />
@@ -158,15 +161,15 @@ export default function ClubsScreen() {
                   {managedClubs.map((club) => (
                     <TouchableOpacity
                       key={club.id}
-                      style={styles.managedCard}
+                      style={[styles.managedCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
                       activeOpacity={0.8}
                       onPress={() => router.push(`/club/${club.slug}`)}
                     >
-                      <View style={styles.clubAvatar}>
+                      <View style={[styles.clubAvatar, { backgroundColor: `${primaryColor}20`, borderColor: scheme.border }]}>
                         {club.avatar_url ? (
                           <Image source={{ uri: club.avatar_url }} style={styles.avatarImg} />
                         ) : (
-                          <Text style={styles.avatarInitials}>
+                          <Text style={[styles.avatarInitials, { color: primaryColor }]}>
                             {club.name.substring(0, 2).toUpperCase()}
                           </Text>
                         )}
@@ -174,14 +177,14 @@ export default function ClubsScreen() {
 
                       <View style={styles.managedInfo}>
                         <View style={styles.nameRow}>
-                          <Text style={styles.managedName}>{club.name}</Text>
+                          <Text style={[styles.managedName, { color: scheme.text }]}>{club.name}</Text>
                           {club.is_verified && (
                             <Ionicons name="checkmark-circle" size={16} color="#38BDF8" />
                           )}
                         </View>
                         <View style={styles.roleRow}>
-                          <View style={styles.roleBadge}>
-                            <Text style={styles.roleBadgeText}>
+                          <View style={[styles.roleBadge, { backgroundColor: `${primaryColor}20` }]}>
+                            <Text style={[styles.roleBadgeText, { color: primaryColor }]}>
                               {club.user_role === 'owner' ? 'Owner' : 'Officer'}
                             </Text>
                           </View>
@@ -196,7 +199,7 @@ export default function ClubsScreen() {
                         </View>
                       </View>
 
-                      <Ionicons name="chevron-forward" size={20} color="#64748B" />
+                      <Ionicons name="chevron-forward" size={20} color={scheme.textMuted} />
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -206,42 +209,42 @@ export default function ClubsScreen() {
               {!searchQuery.trim() && (
                 <View style={styles.section}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionTitle}>Following</Text>
-                    <Text style={styles.sectionSubtitle}>
+                    <Text style={[styles.sectionTitle, { color: scheme.text }]}>Following</Text>
+                    <Text style={[styles.sectionSubtitle, { color: scheme.textSecondary }]}>
                       {followedClubs.length} {followedClubs.length === 1 ? 'club' : 'clubs'}
                     </Text>
                   </View>
 
                   {followedClubs.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <Ionicons name="people-outline" size={32} color="#64748B" />
-                      <Text style={styles.emptyTitle}>You're not following any clubs yet</Text>
-                      <Text style={styles.emptyDesc}>
+                    <View style={[styles.emptyCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+                      <Ionicons name="people-outline" size={32} color={scheme.textMuted} />
+                      <Text style={[styles.emptyTitle, { color: scheme.text }]}>You're not following any clubs yet</Text>
+                      <Text style={[styles.emptyDesc, { color: scheme.textSecondary }]}>
                         Follow clubs below to sync their events to your calendar feed.
                       </Text>
                     </View>
                   ) : (
                     followedClubs.map((club) => (
-                      <View key={club.id} style={styles.followingRow}>
+                      <View key={club.id} style={[styles.followingRow, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
                         <TouchableOpacity
                           style={styles.followingLeft}
                           activeOpacity={0.7}
                           onPress={() => router.push(`/club/${club.slug}`)}
                         >
-                          <View style={styles.clubAvatarSmall}>
+                          <View style={[styles.clubAvatarSmall, { backgroundColor: `${primaryColor}20`, borderColor: scheme.border }]}>
                             {club.avatar_url ? (
                               <Image source={{ uri: club.avatar_url }} style={styles.avatarImg} />
                             ) : (
-                              <Text style={styles.avatarInitialsSmall}>
+                              <Text style={[styles.avatarInitialsSmall, { color: primaryColor }]}>
                                 {club.name.substring(0, 2).toUpperCase()}
                               </Text>
                             )}
                           </View>
                           <View style={{ flex: 1 }}>
-                            <Text style={styles.followingName} numberOfLines={1}>
+                            <Text style={[styles.followingName, { color: scheme.text }]} numberOfLines={1}>
                               {club.name}
                             </Text>
-                            <Text style={styles.calendarStatusText}>
+                            <Text style={[styles.calendarStatusText, { color: scheme.textSecondary }]}>
                               {club.show_on_calendar ? 'Syncing to Calendar' : 'Calendar Muted'}
                             </Text>
                           </View>
@@ -249,8 +252,8 @@ export default function ClubsScreen() {
 
                         <View style={styles.followingRight}>
                           <Switch
-                            trackColor={{ false: '#334155', true: '#818CF8' }}
-                            thumbColor={club.show_on_calendar ? '#FFFFFF' : '#94A3B8'}
+                            trackColor={{ false: scheme.border, true: primaryColor }}
+                            thumbColor={club.show_on_calendar ? '#FFFFFF' : scheme.textSecondary}
                             value={club.show_on_calendar}
                             onValueChange={() =>
                               toggleShowOnCalendar(club.id, club.show_on_calendar)
@@ -266,50 +269,50 @@ export default function ClubsScreen() {
               {/* SECTION 3: Discover / Search Results */}
               <View style={styles.section}>
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>
+                  <Text style={[styles.sectionTitle, { color: scheme.text }]}>
                     {searchQuery.trim() ? `Search Results (${filteredDiscover.length})` : 'Discover Clubs'}
                   </Text>
                 </View>
 
                 {filteredDiscover.length === 0 ? (
-                  <View style={styles.emptyCard}>
-                    <Text style={styles.emptyTitle}>No clubs found</Text>
-                    <Text style={styles.emptyDesc}>Try searching for a different keyword or category.</Text>
+                  <View style={[styles.emptyCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+                    <Text style={[styles.emptyTitle, { color: scheme.text }]}>No clubs found</Text>
+                    <Text style={[styles.emptyDesc, { color: scheme.textSecondary }]}>Try searching for a different keyword or category.</Text>
                   </View>
                 ) : (
                   filteredDiscover.map((club) => {
                     const isFollowing = !!club.user_role;
                     return (
-                      <View key={club.id} style={styles.discoverCard}>
+                      <View key={club.id} style={[styles.discoverCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
                         <TouchableOpacity
                           style={styles.discoverLeft}
                           activeOpacity={0.7}
                           onPress={() => router.push(`/club/${club.slug}`)}
                         >
-                          <View style={styles.clubAvatar}>
+                          <View style={[styles.clubAvatar, { backgroundColor: `${primaryColor}20`, borderColor: scheme.border }]}>
                             {club.avatar_url ? (
                               <Image source={{ uri: club.avatar_url }} style={styles.avatarImg} />
                             ) : (
-                              <Text style={styles.avatarInitials}>
+                              <Text style={[styles.avatarInitials, { color: primaryColor }]}>
                                 {club.name.substring(0, 2).toUpperCase()}
                               </Text>
                             )}
                           </View>
                           <View style={{ flex: 1 }}>
                             <View style={styles.nameRow}>
-                              <Text style={styles.clubNameText}>{club.name}</Text>
+                              <Text style={[styles.clubNameText, { color: scheme.text }]}>{club.name}</Text>
                               {club.is_verified && (
                                 <Ionicons name="checkmark-circle" size={14} color="#38BDF8" />
                               )}
                             </View>
-                            <Text style={styles.clubDescText} numberOfLines={2}>
+                            <Text style={[styles.clubDescText, { color: scheme.textSecondary }]} numberOfLines={2}>
                               {club.description || 'Student organization at Boston University.'}
                             </Text>
                             {club.tags && club.tags.length > 0 && (
                               <View style={styles.tagsRow}>
                                 {club.tags.slice(0, 3).map((tag: string, idx: number) => (
-                                  <View key={idx} style={styles.tagBadge}>
-                                    <Text style={styles.tagBadgeText}>#{tag}</Text>
+                                  <View key={idx} style={[styles.tagBadge, { backgroundColor: scheme.background, borderColor: scheme.border }]}>
+                                    <Text style={[styles.tagBadgeText, { color: scheme.accent }]}>#{tag}</Text>
                                   </View>
                                 ))}
                               </View>
@@ -320,18 +323,19 @@ export default function ClubsScreen() {
                         <TouchableOpacity
                           style={[
                             styles.followBtn,
-                            isFollowing ? styles.followBtnActive : styles.followBtnOutline,
+                            isFollowing ? [styles.followBtnActive, { backgroundColor: primaryColor }] : [styles.followBtnOutline, { borderColor: primaryColor }],
                           ]}
                           onPress={() => handleFollowToggle(club)}
                         >
                           <Ionicons
                             name={isFollowing ? 'checkmark' : 'add'}
                             size={16}
-                            color={isFollowing ? '#FFFFFF' : '#818CF8'}
+                            color={isFollowing ? '#FFFFFF' : primaryColor}
                           />
                           <Text
                             style={[
                               styles.followBtnText,
+                              { color: isFollowing ? '#FFFFFF' : primaryColor },
                               isFollowing && styles.followBtnTextActive,
                             ]}
                           >

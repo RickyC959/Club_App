@@ -14,11 +14,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function ClubDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
 
   const [club, setClub] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
@@ -111,45 +114,45 @@ export default function ClubDetailScreen() {
   const isFollowing = !!club.user_role;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: scheme.background }]} contentContainerStyle={styles.content}>
       {/* Header Profile Section */}
-      <View style={styles.headerCard}>
-        <View style={styles.avatar}>
+      <View style={[styles.headerCard, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
+        <View style={[styles.avatar, { backgroundColor: scheme.background, borderColor: primaryColor }]}>
           {club.avatar_url ? (
             <Image source={{ uri: club.avatar_url }} style={styles.avatarImg} />
           ) : (
-            <Text style={styles.avatarText}>
+            <Text style={[styles.avatarText, { color: primaryColor }]}>
               {club.name.substring(0, 2).toUpperCase()}
             </Text>
           )}
         </View>
 
         <View style={styles.nameRow}>
-          <Text style={styles.clubName}>{club.name}</Text>
+          <Text style={[styles.clubName, { color: scheme.text }]}>{club.name}</Text>
           {club.is_verified && (
             <Ionicons name="checkmark-circle" size={18} color="#38BDF8" />
           )}
         </View>
 
-        <Text style={styles.hubSubText}>
+        <Text style={[styles.hubSubText, { color: scheme.textSecondary }]}>
           {club.hub?.name || 'Campus Organization'}
         </Text>
 
         {/* Stats Row */}
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
-            <Text style={styles.statVal}>{club.follower_count || 0}</Text>
-            <Text style={styles.statLbl}>Followers</Text>
+            <Text style={[styles.statVal, { color: scheme.text }]}>{club.follower_count || 0}</Text>
+            <Text style={[styles.statLbl, { color: scheme.textSecondary }]}>Followers</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: scheme.border }]} />
           <View style={styles.statBox}>
-            <Text style={styles.statVal}>{club.member_count || 0}</Text>
-            <Text style={styles.statLbl}>Members</Text>
+            <Text style={[styles.statVal, { color: scheme.text }]}>{club.member_count || 0}</Text>
+            <Text style={[styles.statLbl, { color: scheme.textSecondary }]}>Members</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: scheme.border }]} />
           <View style={styles.statBox}>
-            <Text style={styles.statVal}>{events.length}</Text>
-            <Text style={styles.statLbl}>Events</Text>
+            <Text style={[styles.statVal, { color: scheme.text }]}>{events.length}</Text>
+            <Text style={[styles.statLbl, { color: scheme.textSecondary }]}>Events</Text>
           </View>
         </View>
 
@@ -158,14 +161,14 @@ export default function ClubDetailScreen() {
           <TouchableOpacity
             style={[
               styles.followBtn,
-              isFollowing ? styles.followingBtn : styles.followBtnPrimary,
+              isFollowing ? styles.followingBtn : [styles.followBtnPrimary, { backgroundColor: primaryColor }],
             ]}
             onPress={handleFollowToggle}
           >
             <Ionicons
               name={isFollowing ? 'checkmark' : 'add'}
               size={18}
-              color={isFollowing ? '#FFFFFF' : '#FFFFFF'}
+              color="#FFFFFF"
             />
             <Text style={styles.followBtnText}>
               {isFollowing ? 'Following' : 'Follow Club'}
@@ -177,8 +180,8 @@ export default function ClubDetailScreen() {
               style={styles.officerCreateBtn}
               onPress={() => router.push('/create-event')}
             >
-              <Ionicons name="calendar-outline" size={16} color="#818CF8" />
-              <Text style={styles.officerCreateBtnText}>+ Event</Text>
+              <Ionicons name="calendar-outline" size={16} color={primaryColor} />
+              <Text style={[styles.officerCreateBtnText, { color: primaryColor }]}>+ Event</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -203,7 +206,7 @@ export default function ClubDetailScreen() {
                 style={styles.socialIcon}
                 onPress={() => Linking.openURL(club.social_links.website)}
               >
-                <Ionicons name="globe-outline" size={18} color="#818CF8" />
+                <Ionicons name="globe-outline" size={18} color={primaryColor} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -211,30 +214,30 @@ export default function ClubDetailScreen() {
       </View>
 
       {/* Segmented Sub-Tabs */}
-      <View style={styles.tabBar}>
+      <View style={[styles.tabBar, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'upcoming' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'upcoming' && [styles.tabItemActive, { borderBottomColor: primaryColor }]]}
           onPress={() => setActiveTab('upcoming')}
         >
-          <Text style={[styles.tabText, activeTab === 'upcoming' && styles.tabTextActive]}>
+          <Text style={[styles.tabText, { color: scheme.textSecondary }, activeTab === 'upcoming' && [styles.tabTextActive, { color: primaryColor }]]}>
             Upcoming ({upcomingEvents.length})
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'past' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'past' && [styles.tabItemActive, { borderBottomColor: primaryColor }]]}
           onPress={() => setActiveTab('past')}
         >
-          <Text style={[styles.tabText, activeTab === 'past' && styles.tabTextActive]}>
+          <Text style={[styles.tabText, { color: scheme.textSecondary }, activeTab === 'past' && [styles.tabTextActive, { color: primaryColor }]]}>
             Past ({pastEvents.length})
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'about' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'about' && [styles.tabItemActive, { borderBottomColor: primaryColor }]]}
           onPress={() => setActiveTab('about')}
         >
-          <Text style={[styles.tabText, activeTab === 'about' && styles.tabTextActive]}>
+          <Text style={[styles.tabText, { color: scheme.textSecondary }, activeTab === 'about' && [styles.tabTextActive, { color: primaryColor }]]}>
             About
           </Text>
         </TouchableOpacity>

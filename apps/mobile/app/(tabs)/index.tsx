@@ -16,6 +16,7 @@ import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { formatCoHostLabel } from '@clubhub/shared';
 import { getAppSettings } from '../../lib/storage';
+import { useAppTheme } from '../../lib/theme-context';
 import {
   DayCell,
   formatDateKey,
@@ -31,6 +32,8 @@ import {
 export default function CalendarScreen() {
   const router = useRouter();
   const { user, managedClubs } = useAuth();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
 
   // Mode: All Followed vs My Schedule
   const [mode, setMode] = useState<'my_schedule' | 'all_followed'>('all_followed');
@@ -171,14 +174,20 @@ export default function CalendarScreen() {
     return (
       <TouchableOpacity
         key={item.id}
-        style={[styles.eventCard, isConfirmed ? styles.eventCardSolid : styles.eventCardMuted]}
+        style={[
+          styles.eventCard,
+          {
+            backgroundColor: scheme.surface,
+            borderColor: isConfirmed ? primaryColor : scheme.border,
+          },
+        ]}
         onPress={() => router.push(`/event/${item.id}`)}
         onLongPress={() => setTriageEvent(item)}
         activeOpacity={0.8}
       >
         {/* Time Strip */}
-        <View style={styles.timeColumn}>
-          <Text style={styles.timeText}>
+        <View style={[styles.timeColumn, { borderRightColor: scheme.border }]}>
+          <Text style={[styles.timeText, { color: primaryColor }]}>
             {startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
           </Text>
           <View
@@ -193,7 +202,7 @@ export default function CalendarScreen() {
         {/* Card Content */}
         <View style={styles.cardContent}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.clubName} numberOfLines={1}>
+            <Text style={[styles.clubName, { color: scheme.textSecondary }]} numberOfLines={1}>
               {coHostLabel || item.primary_club?.name}
             </Text>
             {item.user_state?.rsvp_status && item.user_state.rsvp_status !== 'none' && (
@@ -210,15 +219,15 @@ export default function CalendarScreen() {
             )}
           </View>
 
-          <Text style={styles.eventTitle} numberOfLines={2}>
+          <Text style={[styles.eventTitle, { color: scheme.text }]} numberOfLines={2}>
             {item.title}
           </Text>
 
           <View style={styles.cardFooter}>
-            <Text style={styles.locationText} numberOfLines={1}>
+            <Text style={[styles.locationText, { color: scheme.textSecondary }]} numberOfLines={1}>
               📍 {item.location_name}
             </Text>
-            <Text style={styles.attendeesText}>👥 {item.going_count || 0}</Text>
+            <Text style={[styles.attendeesText, { color: primaryColor }]}>👥 {item.going_count || 0}</Text>
           </View>
         </View>
       </TouchableOpacity>
@@ -240,25 +249,25 @@ export default function CalendarScreen() {
       <View style={styles.dotsRow}>
         {hasGoing && <View style={[styles.microDot, { backgroundColor: '#10B981' }]} />}
         {hasInterested && <View style={[styles.microDot, { backgroundColor: '#F59E0B' }]} />}
-        {hasOther && <View style={[styles.microDot, { backgroundColor: '#818CF8' }]} />}
+        {hasOther && <View style={[styles.microDot, { backgroundColor: primaryColor }]} />}
       </View>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: scheme.background }]}>
       <View style={[styles.innerWrapper, isTablet && styles.innerWrapperTablet]}>
         {/* Top Header Bar */}
         <View style={styles.header}>
         {/* Hub Switcher Pill */}
-        <TouchableOpacity style={styles.hubPill} activeOpacity={0.7}>
-          <Text style={styles.hubPillText}>BU (Boston Univ) ▾</Text>
+        <TouchableOpacity style={[styles.hubPill, { backgroundColor: scheme.surface, borderColor: scheme.border }]} activeOpacity={0.7}>
+          <Text style={[styles.hubPillText, { color: scheme.text }]}>BU (Boston Univ) ▾</Text>
         </TouchableOpacity>
 
         {/* Contextual Officer + Button */}
         {isOfficer && (
           <TouchableOpacity
-            style={styles.createBtn}
+            style={[styles.createBtn, { backgroundColor: primaryColor }]}
             onPress={() => router.push('/create-event')}
             activeOpacity={0.7}
           >
@@ -269,66 +278,66 @@ export default function CalendarScreen() {
       </View>
 
       {/* Filter Segmented Control: All Followed vs My Schedule */}
-      <View style={styles.segmentedContainer}>
+      <View style={[styles.segmentedContainer, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
         <TouchableOpacity
-          style={[styles.segmentBtn, mode === 'all_followed' && styles.segmentBtnActive]}
+          style={[styles.segmentBtn, mode === 'all_followed' && [styles.segmentBtnActive, { backgroundColor: primaryColor }]]}
           onPress={() => setMode('all_followed')}
         >
-          <Text style={[styles.segmentText, mode === 'all_followed' && styles.segmentTextActive]}>
+          <Text style={[styles.segmentText, { color: scheme.textSecondary }, mode === 'all_followed' && styles.segmentTextActive]}>
             All Followed Clubs
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.segmentBtn, mode === 'my_schedule' && styles.segmentBtnActive]}
+          style={[styles.segmentBtn, mode === 'my_schedule' && [styles.segmentBtnActive, { backgroundColor: primaryColor }]]}
           onPress={() => setMode('my_schedule')}
         >
-          <Text style={[styles.segmentText, mode === 'my_schedule' && styles.segmentTextActive]}>
+          <Text style={[styles.segmentText, { color: scheme.textSecondary }, mode === 'my_schedule' && styles.segmentTextActive]}>
             My Schedule
           </Text>
         </TouchableOpacity>
       </View>
 
       {/* 3-Way View Switcher: Agenda | Week | Month */}
-      <View style={styles.viewSwitcherBar}>
+      <View style={[styles.viewSwitcherBar, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
         <TouchableOpacity
-          style={[styles.viewTab, calendarView === 'agenda' && styles.viewTabActive]}
+          style={[styles.viewTab, calendarView === 'agenda' && [styles.viewTabActive, { backgroundColor: `${primaryColor}25` }]]}
           onPress={() => setCalendarView('agenda')}
         >
           <Ionicons
             name="list"
             size={15}
-            color={calendarView === 'agenda' ? '#FFFFFF' : '#94A3B8'}
+            color={calendarView === 'agenda' ? primaryColor : scheme.textSecondary}
           />
-          <Text style={[styles.viewTabText, calendarView === 'agenda' && styles.viewTabTextActive]}>
+          <Text style={[styles.viewTabText, { color: scheme.textSecondary }, calendarView === 'agenda' && [styles.viewTabTextActive, { color: primaryColor }]]}>
             Agenda
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.viewTab, calendarView === 'week' && styles.viewTabActive]}
+          style={[styles.viewTab, calendarView === 'week' && [styles.viewTabActive, { backgroundColor: `${primaryColor}25` }]]}
           onPress={() => setCalendarView('week')}
         >
           <Ionicons
             name="calendar-outline"
             size={15}
-            color={calendarView === 'week' ? '#FFFFFF' : '#94A3B8'}
+            color={calendarView === 'week' ? primaryColor : scheme.textSecondary}
           />
-          <Text style={[styles.viewTabText, calendarView === 'week' && styles.viewTabTextActive]}>
+          <Text style={[styles.viewTabText, { color: scheme.textSecondary }, calendarView === 'week' && [styles.viewTabTextActive, { color: primaryColor }]]}>
             Week
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.viewTab, calendarView === 'month' && styles.viewTabActive]}
+          style={[styles.viewTab, calendarView === 'month' && [styles.viewTabActive, { backgroundColor: `${primaryColor}25` }]]}
           onPress={() => setCalendarView('month')}
         >
           <Ionicons
             name="grid-outline"
             size={15}
-            color={calendarView === 'month' ? '#FFFFFF' : '#94A3B8'}
+            color={calendarView === 'month' ? primaryColor : scheme.textSecondary}
           />
-          <Text style={[styles.viewTabText, calendarView === 'month' && styles.viewTabTextActive]}>
+          <Text style={[styles.viewTabText, { color: scheme.textSecondary }, calendarView === 'month' && [styles.viewTabTextActive, { color: primaryColor }]]}>
             Month
           </Text>
         </TouchableOpacity>
@@ -336,7 +345,7 @@ export default function CalendarScreen() {
 
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#6366F1" />
+          <ActivityIndicator size="large" color={primaryColor} />
         </View>
       ) : (
         <>
@@ -344,17 +353,17 @@ export default function CalendarScreen() {
           {calendarView === 'agenda' && (
             events.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Ionicons name="calendar-outline" size={48} color="#475569" />
-                <Text style={styles.emptyTitle}>
+                <Ionicons name="calendar-outline" size={48} color={scheme.textMuted} />
+                <Text style={[styles.emptyTitle, { color: scheme.text }]}>
                   {mode === 'my_schedule' ? 'No RSVPs Yet' : 'No Events Found'}
                 </Text>
-                <Text style={styles.emptySubtitle}>
+                <Text style={[styles.emptySubtitle, { color: scheme.textSecondary }]}>
                   {mode === 'my_schedule'
                     ? 'Switch to All Followed or Discover to RSVP to events.'
                     : 'Follow active clubs in the Discover tab to fill your calendar.'}
                 </Text>
                 <TouchableOpacity
-                  style={styles.discoverBtn}
+                  style={[styles.discoverBtn, { backgroundColor: primaryColor }]}
                   onPress={() => router.push('/(tabs)/discover')}
                 >
                   <Text style={styles.discoverBtnText}>Explore Discover Feed</Text>
@@ -374,27 +383,27 @@ export default function CalendarScreen() {
           {calendarView === 'week' && (
             <View style={styles.viewWrapper}>
               {/* Week Navigation Header */}
-              <View style={styles.navBar}>
-                <TouchableOpacity style={styles.navArrowBtn} onPress={handlePrevWeek}>
-                  <Ionicons name="chevron-back" size={20} color="#F8FAFC" />
+              <View style={[styles.navBar, { borderBottomColor: scheme.border }]}>
+                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handlePrevWeek}>
+                  <Ionicons name="chevron-back" size={20} color={scheme.text} />
                 </TouchableOpacity>
 
                 <View style={styles.navCenter}>
-                  <Text style={styles.navTitleText}>{formatWeekRange(weekDates)}</Text>
+                  <Text style={[styles.navTitleText, { color: scheme.text }]}>{formatWeekRange(weekDates)}</Text>
                   {!isSelectedToday && (
-                    <TouchableOpacity style={styles.todayPill} onPress={handleJumpToToday}>
-                      <Text style={styles.todayPillText}>Today</Text>
+                    <TouchableOpacity style={[styles.todayPill, { borderColor: primaryColor, backgroundColor: `${primaryColor}20` }]} onPress={handleJumpToToday}>
+                      <Text style={[styles.todayPillText, { color: primaryColor }]}>Today</Text>
                     </TouchableOpacity>
                   )}
                 </View>
 
-                <TouchableOpacity style={styles.navArrowBtn} onPress={handleNextWeek}>
-                  <Ionicons name="chevron-forward" size={20} color="#F8FAFC" />
+                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handleNextWeek}>
+                  <Ionicons name="chevron-forward" size={20} color={scheme.text} />
                 </TouchableOpacity>
               </View>
 
               {/* 7-Day Week Strip */}
-              <View style={styles.weekStrip}>
+              <View style={[styles.weekStrip, { borderBottomColor: scheme.border }]}>
                 {weekDates.map((day) => {
                   const isSelected = isSameDay(day.date, selectedDate);
                   return (
@@ -402,16 +411,17 @@ export default function CalendarScreen() {
                       key={day.dateKey}
                       style={[
                         styles.dayItem,
-                        isSelected && styles.dayItemActive,
-                        day.isToday && !isSelected && styles.dayItemToday,
+                        isSelected && [styles.dayItemActive, { backgroundColor: primaryColor }],
+                        day.isToday && !isSelected && [styles.dayItemToday, { borderColor: primaryColor, backgroundColor: `${primaryColor}15` }],
                       ]}
                       onPress={() => setSelectedDate(day.date)}
                     >
                       <Text
                         style={[
                           styles.dayLabel,
+                          { color: scheme.textMuted },
                           isSelected && styles.dayLabelActive,
-                          day.isToday && !isSelected && styles.dayLabelToday,
+                          day.isToday && !isSelected && { color: primaryColor },
                         ]}
                       >
                         {day.dayName}
@@ -419,8 +429,9 @@ export default function CalendarScreen() {
                       <Text
                         style={[
                           styles.dayNumber,
+                          { color: scheme.text },
                           isSelected && styles.dayNumberActive,
-                          day.isToday && !isSelected && styles.dayNumberToday,
+                          day.isToday && !isSelected && { color: primaryColor },
                         ]}
                       >
                         {day.dayNumber}
@@ -435,24 +446,24 @@ export default function CalendarScreen() {
               {/* Day Event List for Selected Day */}
               <ScrollView contentContainerStyle={styles.dayInspectorContent}>
                 <View style={styles.inspectorHeader}>
-                  <Text style={styles.inspectorDateText}>
+                  <Text style={[styles.inspectorDateText, { color: scheme.text }]}>
                     {selectedDate.toLocaleDateString(undefined, {
                       weekday: 'long',
                       month: 'short',
                       day: 'numeric',
                     })}
                   </Text>
-                  <Text style={styles.inspectorCountText}>
+                  <Text style={[styles.inspectorCountText, { color: scheme.textSecondary }]}>
                     {selectedDayEvents.length}{' '}
                     {selectedDayEvents.length === 1 ? 'event' : 'events'}
                   </Text>
                 </View>
 
                 {selectedDayEvents.length === 0 ? (
-                  <View style={styles.dayEmptyBox}>
-                    <Ionicons name="sunny-outline" size={32} color="#64748B" />
-                    <Text style={styles.dayEmptyTitle}>No events on this day</Text>
-                    <Text style={styles.dayEmptySubtitle}>
+                  <View style={[styles.dayEmptyBox, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+                    <Ionicons name="sunny-outline" size={32} color={scheme.textMuted} />
+                    <Text style={[styles.dayEmptyTitle, { color: scheme.text }]}>No events on this day</Text>
+                    <Text style={[styles.dayEmptySubtitle, { color: scheme.textSecondary }]}>
                       {mode === 'my_schedule'
                         ? 'You haven’t RSVP’d to any events for this date.'
                         : 'No events scheduled by your followed clubs.'}
@@ -469,38 +480,38 @@ export default function CalendarScreen() {
           {calendarView === 'month' && (
             <ScrollView contentContainerStyle={styles.monthScrollContent}>
               {/* Month Navigation Header */}
-              <View style={styles.navBar}>
-                <TouchableOpacity style={styles.navArrowBtn} onPress={handlePrevMonth}>
-                  <Ionicons name="chevron-back" size={20} color="#F8FAFC" />
+              <View style={[styles.navBar, { borderBottomColor: scheme.border }]}>
+                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handlePrevMonth}>
+                  <Ionicons name="chevron-back" size={20} color={scheme.text} />
                 </TouchableOpacity>
 
                 <View style={styles.navCenter}>
-                  <Text style={styles.navTitleText}>
+                  <Text style={[styles.navTitleText, { color: scheme.text }]}>
                     {MONTH_NAMES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
                   </Text>
                   {!isSelectedToday && (
-                    <TouchableOpacity style={styles.todayPill} onPress={handleJumpToToday}>
-                      <Text style={styles.todayPillText}>Today</Text>
+                    <TouchableOpacity style={[styles.todayPill, { borderColor: primaryColor, backgroundColor: `${primaryColor}20` }]} onPress={handleJumpToToday}>
+                      <Text style={[styles.todayPillText, { color: primaryColor }]}>Today</Text>
                     </TouchableOpacity>
                   )}
                 </View>
 
-                <TouchableOpacity style={styles.navArrowBtn} onPress={handleNextMonth}>
-                  <Ionicons name="chevron-forward" size={20} color="#F8FAFC" />
+                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handleNextMonth}>
+                  <Ionicons name="chevron-forward" size={20} color={scheme.text} />
                 </TouchableOpacity>
               </View>
 
               {/* Days of Week Row */}
-              <View style={styles.monthHeaderRow}>
+              <View style={[styles.monthHeaderRow, { borderBottomColor: scheme.border }]}>
                 {DAYS_OF_WEEK.map((d) => (
-                  <Text key={d} style={styles.monthHeaderCell}>
+                  <Text key={d} style={[styles.monthHeaderCell, { color: scheme.textMuted }]}>
                     {d}
                   </Text>
                 ))}
               </View>
 
               {/* Month Grid */}
-              <View style={styles.monthGrid}>
+              <View style={[styles.monthGrid, { borderBottomColor: scheme.border }]}>
                 {monthMatrix.map((cell) => {
                   const isSelected = isSameDay(cell.date, selectedDate);
                   return (
@@ -508,8 +519,8 @@ export default function CalendarScreen() {
                       key={cell.dateKey}
                       style={[
                         styles.monthCell,
-                        isSelected && styles.monthCellSelected,
-                        cell.isToday && !isSelected && styles.monthCellToday,
+                        isSelected && [styles.monthCellSelected, { backgroundColor: primaryColor }],
+                        cell.isToday && !isSelected && [styles.monthCellToday, { borderColor: primaryColor, backgroundColor: `${primaryColor}15` }],
                       ]}
                       onPress={() => setSelectedDate(cell.date)}
                       activeOpacity={0.7}
@@ -517,8 +528,9 @@ export default function CalendarScreen() {
                       <Text
                         style={[
                           styles.monthCellText,
-                          !cell.isCurrentMonth && styles.monthCellTextMuted,
-                          cell.isToday && !isSelected && styles.monthCellTextToday,
+                          { color: scheme.text },
+                          !cell.isCurrentMonth && { color: scheme.textMuted },
+                          cell.isToday && !isSelected && { color: primaryColor, fontWeight: '800' },
                           isSelected && styles.monthCellTextSelected,
                         ]}
                       >
@@ -534,23 +546,23 @@ export default function CalendarScreen() {
               {/* Selected Day Inspector */}
               <View style={styles.dayInspectorContainer}>
                 <View style={styles.inspectorHeader}>
-                  <Text style={styles.inspectorDateText}>
+                  <Text style={[styles.inspectorDateText, { color: scheme.text }]}>
                     {selectedDate.toLocaleDateString(undefined, {
                       weekday: 'short',
                       month: 'short',
                       day: 'numeric',
                     })}
                   </Text>
-                  <Text style={styles.inspectorCountText}>
+                  <Text style={[styles.inspectorCountText, { color: scheme.textSecondary }]}>
                     {selectedDayEvents.length}{' '}
                     {selectedDayEvents.length === 1 ? 'event' : 'events'}
                   </Text>
                 </View>
 
                 {selectedDayEvents.length === 0 ? (
-                  <View style={styles.dayEmptyBox}>
-                    <Text style={styles.dayEmptyTitle}>No events on this date</Text>
-                    <Text style={styles.dayEmptySubtitle}>
+                  <View style={[styles.dayEmptyBox, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+                    <Text style={[styles.dayEmptyTitle, { color: scheme.text }]}>No events on this date</Text>
+                    <Text style={[styles.dayEmptySubtitle, { color: scheme.textSecondary }]}>
                       {mode === 'my_schedule'
                         ? 'No saved RSVPs on this date.'
                         : 'No followed club events on this date.'}
@@ -573,12 +585,12 @@ export default function CalendarScreen() {
             activeOpacity={1}
             onPress={() => setTriageEvent(null)}
           >
-            <View style={[styles.bottomSheet, isTablet && styles.bottomSheetTablet]}>
-              <View style={styles.sheetHandle} />
-              <Text style={styles.sheetTitle} numberOfLines={1}>
+            <View style={[styles.bottomSheet, { backgroundColor: scheme.surface, borderColor: scheme.border }, isTablet && styles.bottomSheetTablet]}>
+              <View style={[styles.sheetHandle, { backgroundColor: scheme.border }]} />
+              <Text style={[styles.sheetTitle, { color: scheme.text }]} numberOfLines={1}>
                 {triageEvent.title}
               </Text>
-              <Text style={styles.sheetSubtitle}>
+              <Text style={[styles.sheetSubtitle, { color: scheme.textSecondary }]}>
                 {triageEvent.primary_club?.name} • Quick Calendar Triage
               </Text>
 
@@ -592,7 +604,7 @@ export default function CalendarScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.triageBtn, styles.triageBtnInterested]}
+                  style={[styles.triageBtn, { backgroundColor: primaryColor }]}
                   onPress={() => handleUpdateRsvp(triageEvent.id, 'interested')}
                 >
                   <Ionicons name="star" size={18} color="#FFFFFF" />
@@ -600,11 +612,11 @@ export default function CalendarScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.triageBtn, styles.triageBtnHide]}
+                  style={[styles.triageBtn, { backgroundColor: scheme.border }]}
                   onPress={() => handleUpdateRsvp(triageEvent.id, 'none', true)}
                 >
-                  <Ionicons name="eye-off" size={18} color="#94A3B8" />
-                  <Text style={styles.triageBtnTextHide}>Hide from Calendar</Text>
+                  <Ionicons name="eye-off" size={18} color={scheme.textSecondary} />
+                  <Text style={[styles.triageBtnTextHide, { color: scheme.textSecondary }]}>Hide from Calendar</Text>
                 </TouchableOpacity>
               </View>
             </View>

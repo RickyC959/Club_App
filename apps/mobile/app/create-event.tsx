@@ -16,10 +16,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { apiClient } from '../lib/api';
 import { useAuth } from '../lib/auth-context';
+import { useAppTheme } from '../lib/theme-context';
 
 export default function CreateEventScreen() {
   const router = useRouter();
   const { user, managedClubs } = useAuth();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
 
   // Mode: flyer | paste | manual
   const [inputMode, setInputMode] = useState<'flyer' | 'paste' | 'manual'>('flyer');
@@ -209,17 +212,17 @@ export default function CreateEventScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: scheme.background }]}>
       {/* Top Action Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
-          <Text style={styles.headerBtnTextCancel}>Cancel</Text>
+          <Text style={[styles.headerBtnTextCancel, { color: scheme.textSecondary }]}>Cancel</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>New Event</Text>
+        <Text style={[styles.headerTitle, { color: scheme.text }]}>New Event</Text>
         <TouchableOpacity
           onPress={handleSubmit}
           disabled={isSubmitting}
-          style={[styles.headerBtn, styles.headerBtnPublish]}
+          style={[styles.headerBtn, styles.headerBtnPublish, { backgroundColor: primaryColor }]}
         >
           {isSubmitting ? (
             <ActivityIndicator size="small" color="#FFFFFF" />

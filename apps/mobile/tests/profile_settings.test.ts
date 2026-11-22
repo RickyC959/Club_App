@@ -117,6 +117,32 @@ describe('Profile and App Customization Settings', () => {
     }
   });
 
+  it('transforms active theme colors when user switches campus schemes', () => {
+    // Modern STEM & Coding -> Classic Scholarly
+    let currentScheme: ThemeSchemeKey = 'modern_stem';
+    let activeColors = THEME_SCHEMES[currentScheme];
+    assert.equal(activeColors.primary, '#2563EB'); // Electric Blue
+    assert.equal(activeColors.accent, '#10B981');  // Mint Green
+
+    // User switches to Classic Scholarly
+    currentScheme = 'scholarly';
+    activeColors = THEME_SCHEMES[currentScheme];
+    assert.equal(activeColors.primary, '#1E3A8A'); // Collegiate Navy
+    assert.equal(activeColors.accent, '#F59E0B');  // Warm Gold
+
+    // User switches to Creative & Humanities
+    currentScheme = 'creative';
+    activeColors = THEME_SCHEMES[currentScheme];
+    assert.equal(activeColors.primary, '#E07A5F'); // Terracotta
+    assert.equal(activeColors.accent, '#FB923C');  // Soft Coral
+
+    // User switches to Campus & Competition Energy
+    currentScheme = 'competition';
+    activeColors = THEME_SCHEMES[currentScheme];
+    assert.equal(activeColors.primary, '#FF6B00'); // Competition Orange
+    assert.equal(activeColors.accent, '#2563EB');  // Royal Blue
+  });
+
   it('safely handles empty string or undefined boolean conversion for React Native rendering', () => {
     const rawUser = {
       name: 'John Doe',

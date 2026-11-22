@@ -1,23 +1,31 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function TabsLayout() {
+  const { scheme, accentColor } = useAppTheme();
+  const activeColor = accentColor || scheme.primary;
+
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: '#0F172A', shadowColor: 'transparent', elevation: 0 },
-        headerTintColor: '#F8FAFC',
+        headerStyle: {
+          backgroundColor: scheme.surface,
+          shadowColor: 'transparent',
+          elevation: 0,
+        },
+        headerTintColor: scheme.text,
         headerTitleStyle: { fontWeight: 'bold' },
         tabBarStyle: {
-          backgroundColor: '#0F172A',
-          borderTopColor: '#1E293B',
+          backgroundColor: scheme.surface,
+          borderTopColor: scheme.border,
           height: 64,
           paddingBottom: 8,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: '#60A5FA',
-        tabBarInactiveTintColor: '#64748B',
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: scheme.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >

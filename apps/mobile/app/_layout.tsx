@@ -2,9 +2,11 @@ import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../lib/auth-context';
+import { ThemeProvider, useAppTheme } from '../lib/theme-context';
 
 function RootNavigator() {
   const { user, isLoading } = useAuth();
+  const { scheme } = useAppTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -16,17 +18,19 @@ function RootNavigator() {
     }
   }, [user, isLoading, segments, router]);
 
+  const isLightBg = scheme.background === '#FAF5EF' || scheme.background === '#F8FAFC';
+
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={isLightBg ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: '#0F172A' },
-          headerTintColor: '#F8FAFC',
+          headerStyle: { backgroundColor: scheme.surface },
+          headerTintColor: scheme.text,
           headerTitleStyle: { fontWeight: 'bold' },
           headerBackTitle: 'Back',
           headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: '#0F172A' },
+          contentStyle: { backgroundColor: scheme.background },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
@@ -38,6 +42,8 @@ function RootNavigator() {
             presentation: 'card',
             headerBackTitle: 'Back',
             headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: scheme.surface },
+            headerTintColor: scheme.text,
           }}
         />
         <Stack.Screen
@@ -47,10 +53,28 @@ function RootNavigator() {
             presentation: 'card',
             headerBackTitle: 'Back',
             headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: scheme.surface },
+            headerTintColor: scheme.text,
           }}
         />
-        <Stack.Screen name="create-event" options={{ title: 'Create Event', presentation: 'modal' }} />
-        <Stack.Screen name="qr-scanner" options={{ title: 'Scan QR', presentation: 'modal' }} />
+        <Stack.Screen
+          name="create-event"
+          options={{
+            title: 'Create Event',
+            presentation: 'modal',
+            headerStyle: { backgroundColor: scheme.surface },
+            headerTintColor: scheme.text,
+          }}
+        />
+        <Stack.Screen
+          name="qr-scanner"
+          options={{
+            title: 'Scan QR',
+            presentation: 'modal',
+            headerStyle: { backgroundColor: scheme.surface },
+            headerTintColor: scheme.text,
+          }}
+        />
       </Stack>
     </>
   );
@@ -58,8 +82,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <RootNavigator />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

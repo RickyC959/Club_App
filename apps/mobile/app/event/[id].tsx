@@ -18,11 +18,14 @@ import * as Linking from 'expo-linking';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { formatCoHostLabel } from '@clubhub/shared';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
 
   const [event, setEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -180,30 +183,30 @@ export default function EventDetailScreen() {
   const isFull = hasCapacity && event.going_count >= event.max_capacity;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: scheme.background }]}>
       {/* STICKY OFFICER BAR (If user is host officer) */}
       {isOfficer && (
-        <View style={styles.officerBar}>
+        <View style={[styles.officerBar, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
           <View style={styles.officerMetrics}>
             <View style={styles.metricItem}>
-              <Text style={styles.metricVal}>{event.going_count}</Text>
-              <Text style={styles.metricLbl}>Going</Text>
+              <Text style={[styles.metricVal, { color: scheme.text }]}>{event.going_count}</Text>
+              <Text style={[styles.metricLbl, { color: scheme.textSecondary }]}>Going</Text>
             </View>
-            <View style={styles.metricDivider} />
+            <View style={[styles.metricDivider, { backgroundColor: scheme.border }]} />
             <View style={styles.metricItem}>
-              <Text style={styles.metricVal}>{event.interested_count}</Text>
-              <Text style={styles.metricLbl}>Interested</Text>
+              <Text style={[styles.metricVal, { color: scheme.text }]}>{event.interested_count}</Text>
+              <Text style={[styles.metricLbl, { color: scheme.textSecondary }]}>Interested</Text>
             </View>
-            <View style={styles.metricDivider} />
+            <View style={[styles.metricDivider, { backgroundColor: scheme.border }]} />
             <View style={styles.metricItem}>
-              <Text style={styles.metricVal}>{event.checked_in_count || 0}</Text>
-              <Text style={styles.metricLbl}>Checked-In</Text>
+              <Text style={[styles.metricVal, { color: scheme.text }]}>{event.checked_in_count || 0}</Text>
+              <Text style={[styles.metricLbl, { color: scheme.textSecondary }]}>Checked-In</Text>
             </View>
           </View>
 
           <View style={styles.officerActions}>
             <TouchableOpacity
-              style={styles.officerBtn}
+              style={[styles.officerBtn, { backgroundColor: primaryColor }]}
               onPress={() => setShowAnnouncementModal(true)}
             >
               <Ionicons name="megaphone-outline" size={15} color="#FFFFFF" />
@@ -211,11 +214,11 @@ export default function EventDetailScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.officerBtnSecondary}
+              style={[styles.officerBtnSecondary, { borderColor: scheme.border, backgroundColor: scheme.background }]}
               onPress={() => router.push('/qr-scanner')}
             >
-              <Ionicons name="scan" size={15} color="#818CF8" />
-              <Text style={styles.officerBtnSecondaryText}>Scan Door QR</Text>
+              <Ionicons name="scan" size={15} color={primaryColor} />
+              <Text style={[styles.officerBtnSecondaryText, { color: primaryColor }]}>Scan Door QR</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -372,11 +375,12 @@ export default function EventDetailScreen() {
       </ScrollView>
 
       {/* STICKY RSVP FOOTER */}
-      <View style={styles.stickyFooter}>
+      <View style={[styles.stickyFooter, { backgroundColor: scheme.surface, borderTopColor: scheme.border }]}>
         <View style={styles.rsvpButtonGroup}>
           <TouchableOpacity
             style={[
               styles.rsvpBtn,
+              { backgroundColor: scheme.background, borderColor: scheme.border },
               currentRsvp === 'going' && styles.rsvpBtnActiveGoing,
             ]}
             onPress={() => handleUpdateRsvp('going')}
@@ -390,6 +394,7 @@ export default function EventDetailScreen() {
             <Text
               style={[
                 styles.rsvpBtnText,
+                { color: scheme.textSecondary },
                 currentRsvp === 'going' && styles.rsvpBtnTextActive,
               ]}
             >
@@ -400,7 +405,8 @@ export default function EventDetailScreen() {
           <TouchableOpacity
             style={[
               styles.rsvpBtn,
-              currentRsvp === 'interested' && styles.rsvpBtnActiveInterested,
+              { backgroundColor: scheme.background, borderColor: scheme.border },
+              currentRsvp === 'interested' && [styles.rsvpBtnActiveInterested, { backgroundColor: primaryColor, borderColor: primaryColor }],
             ]}
             onPress={() => handleUpdateRsvp('interested')}
             activeOpacity={0.8}
@@ -408,11 +414,12 @@ export default function EventDetailScreen() {
             <Ionicons
               name={currentRsvp === 'interested' ? 'star' : 'star-outline'}
               size={18}
-              color={currentRsvp === 'interested' ? '#FFFFFF' : '#F59E0B'}
+              color={currentRsvp === 'interested' ? '#FFFFFF' : primaryColor}
             />
             <Text
               style={[
                 styles.rsvpBtnText,
+                { color: scheme.textSecondary },
                 currentRsvp === 'interested' && styles.rsvpBtnTextActive,
               ]}
             >
@@ -422,10 +429,10 @@ export default function EventDetailScreen() {
 
           {currentRsvp !== 'none' && (
             <TouchableOpacity
-              style={styles.cancelRsvpBtn}
+              style={[styles.cancelRsvpBtn, { backgroundColor: scheme.background, borderColor: scheme.border }]}
               onPress={() => handleUpdateRsvp('none')}
             >
-              <Ionicons name="close" size={16} color="#94A3B8" />
+              <Ionicons name="close" size={16} color={scheme.textMuted} />
             </TouchableOpacity>
           )}
         </View>

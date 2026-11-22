@@ -12,9 +12,12 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
 import { apiClient } from '../lib/api';
+import { useAppTheme } from '../lib/theme-context';
 
 export default function QRScannerScreen() {
   const router = useRouter();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -127,22 +130,22 @@ export default function QRScannerScreen() {
 
   if (!permission) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#818CF8" />
-        <Text style={styles.loadingText}>Checking camera access...</Text>
+      <View style={[styles.centered, { backgroundColor: scheme.background }]}>
+        <ActivityIndicator size="large" color={primaryColor} />
+        <Text style={[styles.loadingText, { color: scheme.textSecondary }]}>Checking camera access...</Text>
       </View>
     );
   }
 
   if (!permission.granted) {
     return (
-      <View style={styles.permissionContainer}>
-        <Ionicons name="camera-outline" size={64} color="#818CF8" />
-        <Text style={styles.permissionTitle}>Camera Permission Required</Text>
-        <Text style={styles.permissionSub}>
+      <View style={[styles.permissionContainer, { backgroundColor: scheme.background }]}>
+        <Ionicons name="camera-outline" size={64} color={primaryColor} />
+        <Text style={[styles.permissionTitle, { color: scheme.text }]}>Camera Permission Required</Text>
+        <Text style={[styles.permissionSub, { color: scheme.textSecondary }]}>
           ClubHub uses the camera to scan event door check-ins and log in to Web Studio instantly.
         </Text>
-        <TouchableOpacity style={styles.grantBtn} onPress={requestPermission}>
+        <TouchableOpacity style={[styles.grantBtn, { backgroundColor: primaryColor }]} onPress={requestPermission}>
           <Text style={styles.grantBtnText}>Grant Camera Permission</Text>
         </TouchableOpacity>
 

@@ -15,10 +15,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { PERKS, formatCoHostLabel } from '@clubhub/shared';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function DiscoverScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { scheme, accentColor } = useAppTheme();
+  const primaryColor = accentColor || scheme.primary;
 
   const [events, setEvents] = useState<any[]>([]);
   const [clubs, setClubs] = useState<any[]>([]);
@@ -82,15 +85,15 @@ export default function DiscoverScreen() {
   const happeningSoon = events.slice(0, 4);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: scheme.background }]}>
       {/* Search Bar */}
       <View style={styles.searchRow}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={18} color="#64748B" style={styles.searchIcon} />
+        <View style={[styles.searchBar, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
+          <Ionicons name="search" size={18} color={scheme.textMuted} style={styles.searchIcon} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: scheme.text }]}
             placeholder="Search events, workshops, clubs..."
-            placeholderTextColor="#64748B"
+            placeholderTextColor={scheme.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
             onSubmitEditing={loadDiscover}
@@ -98,7 +101,7 @@ export default function DiscoverScreen() {
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => { setSearchQuery(''); loadDiscover(); }}>
-              <Ionicons name="close-circle" size={16} color="#64748B" />
+              <Ionicons name="close-circle" size={16} color={scheme.textMuted} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -112,10 +115,14 @@ export default function DiscoverScreen() {
             return (
               <TouchableOpacity
                 key={f.id}
-                style={[styles.filterChip, active && styles.filterChipActive]}
+                style={[
+                  styles.filterChip,
+                  { backgroundColor: scheme.surface, borderColor: scheme.border },
+                  active && [styles.filterChipActive, { backgroundColor: primaryColor, borderColor: primaryColor }],
+                ]}
                 onPress={() => toggleFilter(f.id)}
               >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                <Text style={[styles.filterText, { color: scheme.textSecondary }, active && styles.filterTextActive]}>
                   {f.label}
                 </Text>
               </TouchableOpacity>
@@ -127,7 +134,7 @@ export default function DiscoverScreen() {
       {/* Main Feed */}
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#6366F1" />
+          <ActivityIndicator size="large" color={primaryColor} />
         </View>
       ) : (
         <FlatList
@@ -139,7 +146,7 @@ export default function DiscoverScreen() {
               {/* Active Clubs Strip */}
               {clubs.length > 0 && !activeFilter && !searchQuery && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>Active Campus Clubs</Text>
+                  <Text style={[styles.sectionTitle, { color: scheme.text }]}>Active Campus Clubs</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.clubsRow}>
                     {clubs.map((c) => (
                       <TouchableOpacity
@@ -147,10 +154,10 @@ export default function DiscoverScreen() {
                         style={styles.clubPill}
                         onPress={() => router.push(`/club/${c.slug}`)}
                       >
-                        <View style={styles.clubAvatar}>
-                          <Text style={styles.clubAvatarText}>{c.name[0]}</Text>
+                        <View style={[styles.clubAvatar, { backgroundColor: `${primaryColor}20`, borderColor: scheme.border }]}>
+                          <Text style={[styles.clubAvatarText, { color: primaryColor }]}>{c.name[0]}</Text>
                         </View>
-                        <Text style={styles.clubPillName} numberOfLines={1}>
+                        <Text style={[styles.clubPillName, { color: scheme.text }]} numberOfLines={1}>
                           {c.name}
                         </Text>
                       </TouchableOpacity>
@@ -162,28 +169,28 @@ export default function DiscoverScreen() {
               {/* Happening Soon Carousel */}
               {happeningSoon.length > 0 && !activeFilter && !searchQuery && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>🔥 Happening Soon</Text>
+                  <Text style={[styles.sectionTitle, { color: scheme.text }]}>🔥 Happening Soon</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carouselRow}>
                     {happeningSoon.map((item) => (
                       <TouchableOpacity
                         key={item.id}
-                        style={styles.carouselCard}
+                        style={[styles.carouselCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
                         onPress={() => router.push(`/event/${item.id}`)}
                       >
-                        <View style={styles.carouselImage}>
+                        <View style={[styles.carouselImage, { backgroundColor: scheme.background }]}>
                           {item.flyer_image_url ? (
                             <Image source={{ uri: item.flyer_image_url }} style={styles.img} />
                           ) : (
                             <View style={styles.imgPlaceholder}>
-                              <Ionicons name="image-outline" size={32} color="#475569" />
+                              <Ionicons name="image-outline" size={32} color={scheme.textMuted} />
                             </View>
                           )}
                         </View>
                         <View style={styles.carouselContent}>
-                          <Text style={styles.carouselDate}>
+                          <Text style={[styles.carouselDate, { color: primaryColor }]}>
                             {new Date(item.start_time).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                           </Text>
-                          <Text style={styles.carouselTitle} numberOfLines={1}>
+                          <Text style={[styles.carouselTitle, { color: scheme.text }]} numberOfLines={1}>
                             {item.title}
                           </Text>
                         </View>
@@ -193,7 +200,7 @@ export default function DiscoverScreen() {
                 </View>
               )}
 
-              <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Explore All Events ({events.length})</Text>
+              <Text style={[styles.sectionTitle, { color: scheme.text, marginTop: 8 }]}>Explore All Events ({events.length})</Text>
             </>
           }
           renderItem={({ item }) => {
@@ -203,17 +210,17 @@ export default function DiscoverScreen() {
 
             return (
               <TouchableOpacity
-                style={styles.feedCard}
+                style={[styles.feedCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
                 onPress={() => router.push(`/event/${item.id}`)}
                 activeOpacity={0.8}
               >
                 {/* Event Flyer / Banner */}
-                <View style={styles.flyerContainer}>
+                <View style={[styles.flyerContainer, { backgroundColor: scheme.background }]}>
                   {item.flyer_image_url ? (
                     <Image source={{ uri: item.flyer_image_url }} style={styles.feedImg} />
                   ) : (
                     <View style={styles.feedImgPlaceholder}>
-                      <Ionicons name="calendar-outline" size={40} color="#475569" />
+                      <Ionicons name="calendar-outline" size={40} color={scheme.textMuted} />
                     </View>
                   )}
                   {/* Perks overlay */}
@@ -236,23 +243,23 @@ export default function DiscoverScreen() {
                 {/* Card Body */}
                 <View style={styles.feedCardBody}>
                   <View style={styles.hostRow}>
-                    <Text style={styles.hostName} numberOfLines={1}>
+                    <Text style={[styles.hostName, { color: primaryColor }]} numberOfLines={1}>
                       {coHostLabel || item.primary_club?.name}
                     </Text>
-                    <Text style={styles.feedDate}>
+                    <Text style={[styles.feedDate, { color: scheme.textSecondary }]}>
                       {startDate.toLocaleDateString([], { month: 'short', day: 'numeric' })} • {startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                     </Text>
                   </View>
 
-                  <Text style={styles.feedTitle} numberOfLines={2}>
+                  <Text style={[styles.feedTitle, { color: scheme.text }]} numberOfLines={2}>
                     {item.title}
                   </Text>
 
-                  <View style={styles.feedFooter}>
-                    <Text style={styles.feedLocation} numberOfLines={1}>
+                  <View style={[styles.feedFooter, { borderTopColor: scheme.border }]}>
+                    <Text style={[styles.feedLocation, { color: scheme.textSecondary }]} numberOfLines={1}>
                       📍 {item.location_name}
                     </Text>
-                    <Text style={styles.feedGoing}>
+                    <Text style={[styles.feedGoing, { color: scheme.badgeText }]}>
                       {item.going_count || 0} Going
                     </Text>
                   </View>
