@@ -40,6 +40,7 @@ export default function ProfileScreen() {
   const [syncUrl, setSyncUrl] = useState('');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<'profile' | 'settings'>('profile');
 
   // Tablet Viewport
   const { width: windowWidth } = useWindowDimensions();
@@ -253,350 +254,423 @@ export default function ProfileScreen() {
         ) : null}
       </View>
 
-      {/* Hub Switcher Row */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Active Hub</Text>
+      {/* Profile / Settings In-Screen Tab Selector */}
+      <View style={styles.profileTabBar}>
         <TouchableOpacity
-          style={styles.cardRow}
-          activeOpacity={0.8}
-          onPress={() => setShowHubModal(true)}
-        >
-          <View style={styles.cardRowLeft}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="business" size={20} color={theme.colors.accent} />
-            </View>
-            <View>
-              <Text style={styles.cardRowTitle}>{currentHub?.name || 'Boston University'}</Text>
-              <Text style={styles.cardRowSubtitle}>
-                {currentHub?.type === 'university' ? 'Campus Hub' : 'City Hub'} • Tap to switch
-              </Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#64748B" />
-        </TouchableOpacity>
-      </View>
-
-      {/* 1-TAP CALENDAR SYNC FEED */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Calendar Sync</Text>
-        <View style={styles.syncCard}>
-          <View style={styles.syncHeader}>
-            <View style={styles.syncIconContainer}>
-              <Ionicons name="calendar" size={24} color={theme.colors.accent} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.syncTitle}>Live iCal Feed</Text>
-              <Text style={styles.syncSubtitle}>
-                Syncs all your RSVPs and followed club events automatically.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.urlBox}>
-            <Text style={styles.urlText} numberOfLines={1} ellipsizeMode="middle">
-              {syncUrl || 'Generating feed URL...'}
-            </Text>
-          </View>
-
-          <View style={styles.syncActions}>
-            <TouchableOpacity
-              style={styles.syncBtnPrimary}
-              onPress={handleOpenCalendar}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="cloud-download-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.syncBtnPrimaryText}>Subscribe on Device</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.syncBtnSecondary}
-              onPress={handleCopyFeed}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={copied ? 'checkmark' : 'copy-outline'}
-                size={16}
-                color={theme.colors.accent}
-              />
-              <Text style={styles.syncBtnSecondaryText}>
-                {copied ? 'Copied' : 'Share URL'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-          {/* Continuous Subscription Disclosure (FTC & California ARL) */}
-          <Text style={styles.syncDisclosures}>
-            Continuous Subscription: Synchronizes RSVP'd events continuously to your calendar app. Free campus tier ($0.00). Cancel or revoke anytime in Danger Zone below.
-          </Text>
-        </View>
-      </View>
-
-      {/* APP CUSTOMIZATION & PREFERENCES */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeaderBetween}>
-          <Text style={styles.sectionTitle}>App Preferences & Customization</Text>
-          <View style={[styles.savedBadge, { borderColor: settings.accentColor }]}>
-            <Text style={[styles.savedBadgeText, { color: settings.accentColor }]}>Saved</Text>
-          </View>
-        </View>
-
-        <View style={styles.settingsCard}>
-          {/* Accent Color */}
-          <View style={styles.settingItem}>
-            <View style={styles.settingLabelRow}>
-              <Ionicons name="color-palette-outline" size={18} color={settings.accentColor} />
-              <Text style={styles.settingLabel}>Theme Accent Color</Text>
-            </View>
-            <View style={styles.colorPaletteRow}>
-              {ACCENT_COLOR_OPTIONS.map((c) => {
-                const isSelected = settings.accentColor === c.hex;
-                return (
-                  <TouchableOpacity
-                    key={c.hex}
-                    style={[
-                      styles.colorCircle,
-                      { backgroundColor: c.hex },
-                      isSelected && styles.colorCircleSelected,
-                    ]}
-                    onPress={() => handleUpdateSetting({ accentColor: c.hex })}
-                    activeOpacity={0.8}
-                  >
-                    {isSelected && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Default Calendar View */}
-          <View style={styles.settingDivider} />
-          <View style={styles.settingItem}>
-            <View style={styles.settingLabelRow}>
-              <Ionicons name="calendar-outline" size={18} color="#94A3B8" />
-              <Text style={styles.settingLabel}>Default Calendar View</Text>
-            </View>
-            <View style={styles.segmentContainer}>
-              {(['agenda', 'week', 'month'] as const).map((viewKey) => {
-                const active = settings.defaultView === viewKey;
-                return (
-                  <TouchableOpacity
-                    key={viewKey}
-                    style={[
-                      styles.segmentBtn,
-                      active && { backgroundColor: settings.accentColor },
-                    ]}
-                    onPress={() => handleUpdateSetting({ defaultView: viewKey })}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
-                      {viewKey.charAt(0).toUpperCase() + viewKey.slice(1)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Default Filter */}
-          <View style={styles.settingDivider} />
-          <View style={styles.settingItem}>
-            <View style={styles.settingLabelRow}>
-              <Ionicons name="filter-outline" size={18} color="#94A3B8" />
-              <Text style={styles.settingLabel}>Default Schedule Filter</Text>
-            </View>
-            <View style={styles.segmentContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.segmentBtn,
-                  settings.defaultFilter === 'all_followed' && { backgroundColor: settings.accentColor },
-                ]}
-                onPress={() => handleUpdateSetting({ defaultFilter: 'all_followed' })}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.segmentBtnText,
-                    settings.defaultFilter === 'all_followed' && styles.segmentBtnTextActive,
-                  ]}
-                >
-                  All Followed
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.segmentBtn,
-                  settings.defaultFilter === 'my_schedule' && { backgroundColor: settings.accentColor },
-                ]}
-                onPress={() => handleUpdateSetting({ defaultFilter: 'my_schedule' })}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.segmentBtnText,
-                    settings.defaultFilter === 'my_schedule' && styles.segmentBtnTextActive,
-                  ]}
-                >
-                  My Schedule
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Day-of Announcements Switch */}
-          <View style={styles.settingDivider} />
-          <View style={styles.settingSwitchRow}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <View style={styles.settingLabelRow}>
-                <Ionicons name="notifications-outline" size={18} color="#94A3B8" />
-                <Text style={styles.settingLabel}>Day-of Announcements</Text>
-              </View>
-              <Text style={styles.settingSubtext}>
-                Receive urgent push updates and room changes on event days
-              </Text>
-            </View>
-            <Switch
-              value={Boolean(settings.dayOfAnnouncements)}
-              onValueChange={(val) => handleUpdateSetting({ dayOfAnnouncements: val })}
-              trackColor={{ false: '#334155', true: settings.accentColor }}
-              thumbColor={Boolean(settings.dayOfAnnouncements) ? '#FFFFFF' : '#94A3B8'}
-            />
-          </View>
-
-          {/* Event Reminders */}
-          <View style={styles.settingDivider} />
-          <View style={styles.settingItem}>
-            <View style={styles.settingLabelRow}>
-              <Ionicons name="alarm-outline" size={18} color="#94A3B8" />
-              <Text style={styles.settingLabel}>Event Reminders</Text>
-            </View>
-            <Text style={styles.settingSubtext}>Notification lead time for your RSVPs</Text>
-            <View style={[styles.segmentContainer, { marginTop: 8 }]}>
-              {([
-                { key: '1h', label: '1h Before' },
-                { key: '24h', label: '24h Before' },
-                { key: 'none', label: 'None' },
-              ] as const).map((opt) => {
-                const active = settings.eventReminders === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={[
-                      styles.segmentBtn,
-                      active && { backgroundColor: settings.accentColor },
-                    ]}
-                    onPress={() => handleUpdateSetting({ eventReminders: opt.key })}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Privacy: Public Attendee Roster */}
-          <View style={styles.settingDivider} />
-          <View style={styles.settingSwitchRow}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <View style={styles.settingLabelRow}>
-                <Ionicons name="eye-outline" size={18} color="#94A3B8" />
-                <Text style={styles.settingLabel}>Public Attendee Roster</Text>
-              </View>
-              <Text style={styles.settingSubtext}>
-                Show your name & avatar in attendee lists for events you attend
-              </Text>
-            </View>
-            <Switch
-              value={Boolean(settings.showOnPublicRoster)}
-              onValueChange={(val) => handleUpdateSetting({ showOnPublicRoster: val })}
-              trackColor={{ false: '#334155', true: settings.accentColor }}
-              thumbColor={Boolean(settings.showOnPublicRoster) ? '#FFFFFF' : '#94A3B8'}
-            />
-          </View>
-        </View>
-      </View>
-
-      {/* WEB STUDIO DESKTOP QR LOGIN */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Officer Tools</Text>
-        <TouchableOpacity
-          style={styles.cardRow}
-          activeOpacity={0.8}
-          onPress={() => router.push('/qr-scanner')}
-        >
-          <View style={styles.cardRowLeft}>
-            <View style={[styles.iconCircle, { backgroundColor: '#312E81' }]}>
-              <Ionicons name="qr-code-outline" size={20} color={theme.colors.accentLight} />
-            </View>
-            <View>
-              <Text style={styles.cardRowTitle}>Scan QR for Web Studio</Text>
-              <Text style={styles.cardRowSubtitle}>
-                Instantly sign in on your laptop browser
-              </Text>
-            </View>
-          </View>
-          <Ionicons name="scan-outline" size={20} color={theme.colors.accent} />
-        </TouchableOpacity>
-      </View>
-
-      {/* INTEREST TAGS */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeaderBetween}>
-          <Text style={styles.sectionTitle}>Your Interests</Text>
-          <TouchableOpacity onPress={() => router.push('/(onboarding)/interests')}>
-            <Text style={styles.editLink}>Edit</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.tagsContainer}>
-          {(user?.interest_tags && user.interest_tags.length > 0) ? (
-            user.interest_tags.map((tag, idx) => (
-              <View key={idx} style={styles.tagBadge}>
-                <Text style={styles.tagText}>#{tag}</Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.noTagsText}>No interests selected. Tap Edit to personalize.</Text>
-          )}
-        </View>
-      </View>
-
-      {/* SIGN OUT */}
-      <View style={styles.section}>
-        <TouchableOpacity
-          style={styles.signOutBtn}
-          onPress={handleSignOut}
+          style={[
+            styles.profileTabBtn,
+            activeTab === 'profile' && [
+              styles.profileTabBtnActive,
+              { backgroundColor: settings.accentColor || theme.colors.primary },
+            ],
+          ]}
+          onPress={() => setActiveTab('profile')}
           activeOpacity={0.8}
         >
-          <Ionicons name="log-out-outline" size={18} color="#EF4444" />
-          <Text style={styles.signOutBtnText}>Sign Out</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* DANGER ZONE: ACCOUNT DELETION */}
-      <View style={styles.section}>
-        <View style={styles.dangerZoneCard}>
-          <View style={styles.dangerHeaderRow}>
-            <Ionicons name="warning-outline" size={20} color="#EF4444" />
-            <Text style={styles.dangerTitle}>Danger Zone</Text>
-          </View>
-          <Text style={styles.dangerDescription}>
-            Permanently delete your ClubHub account, cancel all event RSVPs, revoke your digital passes, and remove club memberships.
-          </Text>
-          <TouchableOpacity
-            style={styles.deleteAccountBtn}
-            onPress={() => {
-              setDeleteConfirmationInput('');
-              setDeleteError(null);
-              setShowDeleteModal(true);
-            }}
-            activeOpacity={0.8}
+          <Ionicons
+            name="person-outline"
+            size={16}
+            color={activeTab === 'profile' ? '#FFFFFF' : '#94A3B8'}
+          />
+          <Text
+            style={[
+              styles.profileTabBtnText,
+              activeTab === 'profile' && styles.profileTabBtnTextActive,
+            ]}
           >
-            <Ionicons name="trash-outline" size={18} color="#EF4444" />
-            <Text style={styles.deleteAccountBtnText}>Delete Account & Data</Text>
-          </TouchableOpacity>
-        </View>
+            Profile
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.profileTabBtn,
+            activeTab === 'settings' && [
+              styles.profileTabBtnActive,
+              { backgroundColor: settings.accentColor || theme.colors.primary },
+            ],
+          ]}
+          onPress={() => setActiveTab('settings')}
+          activeOpacity={0.8}
+        >
+          <Ionicons
+            name="settings-outline"
+            size={16}
+            color={activeTab === 'settings' ? '#FFFFFF' : '#94A3B8'}
+          />
+          <Text
+            style={[
+              styles.profileTabBtnText,
+              activeTab === 'settings' && styles.profileTabBtnTextActive,
+            ]}
+          >
+            Settings
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {activeTab === 'profile' ? (
+        <>
+          {/* Hub Switcher Row */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Active Hub</Text>
+            <TouchableOpacity
+              style={styles.cardRow}
+              activeOpacity={0.8}
+              onPress={() => setShowHubModal(true)}
+            >
+              <View style={styles.cardRowLeft}>
+                <View style={styles.iconCircle}>
+                  <Ionicons name="business" size={20} color={theme.colors.accent} />
+                </View>
+                <View>
+                  <Text style={styles.cardRowTitle}>{currentHub?.name || 'Boston University'}</Text>
+                  <Text style={styles.cardRowSubtitle}>
+                    {currentHub?.type === 'university' ? 'Campus Hub' : 'City Hub'} • Tap to switch
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#64748B" />
+            </TouchableOpacity>
+          </View>
+
+          {/* 1-TAP CALENDAR SYNC FEED */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Calendar Sync</Text>
+            <View style={styles.syncCard}>
+              <View style={styles.syncHeader}>
+                <View style={styles.syncIconContainer}>
+                  <Ionicons name="calendar" size={24} color={theme.colors.accent} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.syncTitle}>Live iCal Feed</Text>
+                  <Text style={styles.syncSubtitle}>
+                    Syncs all your RSVPs and followed club events automatically.
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.urlBox}>
+                <Text style={styles.urlText} numberOfLines={1} ellipsizeMode="middle">
+                  {syncUrl || 'Generating feed URL...'}
+                </Text>
+              </View>
+
+              <View style={styles.syncActions}>
+                <TouchableOpacity
+                  style={styles.syncBtnPrimary}
+                  onPress={handleOpenCalendar}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="cloud-download-outline" size={16} color="#FFFFFF" />
+                  <Text style={styles.syncBtnPrimaryText}>Subscribe on Device</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.syncBtnSecondary}
+                  onPress={handleCopyFeed}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={copied ? 'checkmark' : 'copy-outline'}
+                    size={16}
+                    color={theme.colors.accent}
+                  />
+                  <Text style={styles.syncBtnSecondaryText}>
+                    {copied ? 'Copied' : 'Share URL'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {/* Continuous Subscription Disclosure (FTC & California ARL) */}
+              <Text style={styles.syncDisclosures}>
+                Continuous Subscription: Synchronizes RSVP'd events continuously to your calendar app. Free campus tier ($0.00). Cancel or revoke anytime in Danger Zone.
+              </Text>
+            </View>
+          </View>
+
+          {/* WEB STUDIO DESKTOP QR LOGIN */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Officer Tools</Text>
+            <TouchableOpacity
+              style={styles.cardRow}
+              activeOpacity={0.8}
+              onPress={() => router.push('/qr-scanner')}
+            >
+              <View style={styles.cardRowLeft}>
+                <View style={[styles.iconCircle, { backgroundColor: '#312E81' }]}>
+                  <Ionicons name="qr-code-outline" size={20} color={theme.colors.accentLight} />
+                </View>
+                <View>
+                  <Text style={styles.cardRowTitle}>Scan QR for Web Studio</Text>
+                  <Text style={styles.cardRowSubtitle}>
+                    Instantly sign in on your laptop browser
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="scan-outline" size={20} color={theme.colors.accent} />
+            </TouchableOpacity>
+          </View>
+
+          {/* INTEREST TAGS */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeaderBetween}>
+              <Text style={styles.sectionTitle}>Your Interests</Text>
+              <TouchableOpacity onPress={() => router.push('/(onboarding)/interests')}>
+                <Text style={styles.editLink}>Edit</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.tagsContainer}>
+              {user?.interest_tags && user.interest_tags.length > 0 ? (
+                user.interest_tags.map((tag, idx) => (
+                  <View key={idx} style={styles.tagBadge}>
+                    <Text style={styles.tagText}>#{tag}</Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.noTagsText}>No interests selected. Tap Edit to personalize.</Text>
+              )}
+            </View>
+          </View>
+
+          {/* SIGN OUT */}
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.signOutBtn}
+              onPress={handleSignOut}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="log-out-outline" size={18} color="#EF4444" />
+              <Text style={styles.signOutBtnText}>Sign Out</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      ) : (
+        <>
+          {/* APP CUSTOMIZATION & PREFERENCES */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeaderBetween}>
+              <Text style={styles.sectionTitle}>App Preferences & Customization</Text>
+              <View style={[styles.savedBadge, { borderColor: settings.accentColor }]}>
+                <Text style={[styles.savedBadgeText, { color: settings.accentColor }]}>Saved</Text>
+              </View>
+            </View>
+
+            <View style={styles.settingsCard}>
+              {/* Accent Color */}
+              <View style={styles.settingItem}>
+                <View style={styles.settingLabelRow}>
+                  <Ionicons name="color-palette-outline" size={18} color={settings.accentColor} />
+                  <Text style={styles.settingLabel}>Theme Accent Color</Text>
+                </View>
+                <View style={styles.colorPaletteRow}>
+                  {ACCENT_COLOR_OPTIONS.map((c) => {
+                    const isSelected = settings.accentColor === c.hex;
+                    return (
+                      <TouchableOpacity
+                        key={c.hex}
+                        style={[
+                          styles.colorCircle,
+                          { backgroundColor: c.hex },
+                          isSelected && styles.colorCircleSelected,
+                        ]}
+                        onPress={() => handleUpdateSetting({ accentColor: c.hex })}
+                        activeOpacity={0.8}
+                      >
+                        {isSelected && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Default Calendar View */}
+              <View style={styles.settingDivider} />
+              <View style={styles.settingItem}>
+                <View style={styles.settingLabelRow}>
+                  <Ionicons name="calendar-outline" size={18} color="#94A3B8" />
+                  <Text style={styles.settingLabel}>Default Calendar View</Text>
+                </View>
+                <View style={styles.segmentContainer}>
+                  {(['agenda', 'week', 'month'] as const).map((viewKey) => {
+                    const active = settings.defaultView === viewKey;
+                    return (
+                      <TouchableOpacity
+                        key={viewKey}
+                        style={[
+                          styles.segmentBtn,
+                          active && { backgroundColor: settings.accentColor },
+                        ]}
+                        onPress={() => handleUpdateSetting({ defaultView: viewKey })}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                          {viewKey.charAt(0).toUpperCase() + viewKey.slice(1)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Default Filter */}
+              <View style={styles.settingDivider} />
+              <View style={styles.settingItem}>
+                <View style={styles.settingLabelRow}>
+                  <Ionicons name="filter-outline" size={18} color="#94A3B8" />
+                  <Text style={styles.settingLabel}>Default Schedule Filter</Text>
+                </View>
+                <View style={styles.segmentContainer}>
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentBtn,
+                      settings.defaultFilter === 'all_followed' && { backgroundColor: settings.accentColor },
+                    ]}
+                    onPress={() => handleUpdateSetting({ defaultFilter: 'all_followed' })}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.segmentBtnText,
+                        settings.defaultFilter === 'all_followed' && styles.segmentBtnTextActive,
+                      ]}
+                    >
+                      All Followed
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentBtn,
+                      settings.defaultFilter === 'my_schedule' && { backgroundColor: settings.accentColor },
+                    ]}
+                    onPress={() => handleUpdateSetting({ defaultFilter: 'my_schedule' })}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.segmentBtnText,
+                        settings.defaultFilter === 'my_schedule' && styles.segmentBtnTextActive,
+                      ]}
+                    >
+                      My Schedule
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Day-of Announcements Switch */}
+              <View style={styles.settingDivider} />
+              <View style={styles.settingSwitchRow}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <View style={styles.settingLabelRow}>
+                    <Ionicons name="notifications-outline" size={18} color="#94A3B8" />
+                    <Text style={styles.settingLabel}>Day-of Announcements</Text>
+                  </View>
+                  <Text style={styles.settingSubtext}>
+                    Receive urgent push updates and room changes on event days
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(settings.dayOfAnnouncements)}
+                  onValueChange={(val) => handleUpdateSetting({ dayOfAnnouncements: val })}
+                  trackColor={{ false: '#334155', true: settings.accentColor }}
+                  thumbColor={Boolean(settings.dayOfAnnouncements) ? '#FFFFFF' : '#94A3B8'}
+                />
+              </View>
+
+              {/* Event Reminders */}
+              <View style={styles.settingDivider} />
+              <View style={styles.settingItem}>
+                <View style={styles.settingLabelRow}>
+                  <Ionicons name="alarm-outline" size={18} color="#94A3B8" />
+                  <Text style={styles.settingLabel}>Event Reminders</Text>
+                </View>
+                <Text style={styles.settingSubtext}>Notification lead time for your RSVPs</Text>
+                <View style={[styles.segmentContainer, { marginTop: 8 }]}>
+                  {([
+                    { key: '1h', label: '1h Before' },
+                    { key: '24h', label: '24h Before' },
+                    { key: 'none', label: 'None' },
+                  ] as const).map((opt) => {
+                    const active = settings.eventReminders === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[
+                          styles.segmentBtn,
+                          active && { backgroundColor: settings.accentColor },
+                        ]}
+                        onPress={() => handleUpdateSetting({ eventReminders: opt.key })}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Privacy: Public Attendee Roster */}
+              <View style={styles.settingDivider} />
+              <View style={styles.settingSwitchRow}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <View style={styles.settingLabelRow}>
+                    <Ionicons name="eye-outline" size={18} color="#94A3B8" />
+                    <Text style={styles.settingLabel}>Public Attendee Roster</Text>
+                  </View>
+                  <Text style={styles.settingSubtext}>
+                    Show your name & avatar in attendee lists for events you attend
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(settings.showOnPublicRoster)}
+                  onValueChange={(val) => handleUpdateSetting({ showOnPublicRoster: val })}
+                  trackColor={{ false: '#334155', true: settings.accentColor }}
+                  thumbColor={Boolean(settings.showOnPublicRoster) ? '#FFFFFF' : '#94A3B8'}
+                />
+              </View>
+            </View>
+          </View>
+
+          {/* SIGN OUT */}
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.signOutBtn}
+              onPress={handleSignOut}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="log-out-outline" size={18} color="#EF4444" />
+              <Text style={styles.signOutBtnText}>Sign Out</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* DANGER ZONE: ACCOUNT DELETION */}
+          <View style={styles.section}>
+            <View style={styles.dangerZoneCard}>
+              <View style={styles.dangerHeaderRow}>
+                <Ionicons name="warning-outline" size={20} color="#EF4444" />
+                <Text style={styles.dangerTitle}>Danger Zone</Text>
+              </View>
+              <Text style={styles.dangerDescription}>
+                Permanently delete your ClubHub account, cancel all event RSVPs, revoke your digital passes, and remove club memberships.
+              </Text>
+              <TouchableOpacity
+                style={styles.deleteAccountBtn}
+                onPress={() => {
+                  setDeleteConfirmationInput('');
+                  setDeleteError(null);
+                  setShowDeleteModal(true);
+                }}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                <Text style={styles.deleteAccountBtnText}>Delete Account & Data</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </>
+      )}
 
       <Text style={styles.versionText}>ClubHub Mobile v1.0.0 (Build 42)</Text>
 
