@@ -54,10 +54,82 @@ export const storage = {
   },
 };
 
+export type ThemeSchemeKey = 'modern_stem' | 'scholarly' | 'creative' | 'competition';
+
+export interface ThemeScheme {
+  key: ThemeSchemeKey;
+  name: string;
+  tagline: string;
+  description: string;
+  icon: string;
+  primary: string;
+  accent: string;
+  background: string;
+  surface: string;
+  text: string;
+  swatches: string[];
+}
+
+export const THEME_SCHEMES: Record<ThemeSchemeKey, ThemeScheme> = {
+  modern_stem: {
+    key: 'modern_stem',
+    name: 'Modern STEM & Coding',
+    tagline: 'Deep Slate • Electric Blue • Mint Green',
+    description: 'Cool blues and slates support focus, while mint green signals completed tasks, streaks, and attendance.',
+    icon: 'code-slash-outline',
+    primary: '#2563EB',      // Electric Blue
+    accent: '#10B981',       // Mint Green
+    background: '#0F172A',   // Deep Slate
+    surface: '#1E293B',
+    text: '#F8FAFC',
+    swatches: ['#0F172A', '#2563EB', '#10B981'],
+  },
+  scholarly: {
+    key: 'scholarly',
+    name: 'Classic Scholarly',
+    tagline: 'Navy • Warm Gold • Crisp Off-White',
+    description: 'Navy builds trust and structure, warm gold highlights achievements and upcoming events, and off-white keeps reading comfortable.',
+    icon: 'school-outline',
+    primary: '#1E3A8A',      // Navy
+    accent: '#F59E0B',       // Warm Gold
+    background: '#0B1329',   // Deep Midnight Navy
+    surface: '#172554',
+    text: '#F8FAFC',         // Crisp Off-White
+    swatches: ['#1E3A8A', '#F59E0B', '#F8FAFC'],
+  },
+  creative: {
+    key: 'creative',
+    name: 'Creative & Humanities',
+    tagline: 'Warm Charcoal • Terracotta/Coral • Soft Cream',
+    description: 'Soft terracotta or coral adds warmth without harshness, welcoming for debate, writing, art, or cultural clubs.',
+    icon: 'color-palette-outline',
+    primary: '#E07A5F',      // Terracotta Coral
+    accent: '#FB923C',       // Soft Coral
+    background: '#1C1917',   // Warm Charcoal
+    surface: '#292524',
+    text: '#FAF5EF',         // Soft Cream
+    swatches: ['#1C1917', '#E07A5F', '#FAF5EF'],
+  },
+  competition: {
+    key: 'competition',
+    name: 'Campus & Competition Energy',
+    tagline: 'Royal Blue • Vibrant Orange • Light Gray',
+    description: 'High energy for hackathons, quiz bowls, and club drives, using vibrant orange for primary RSVP and Join buttons.',
+    icon: 'flash-outline',
+    primary: '#FF6B00',      // Vibrant Orange
+    accent: '#2563EB',       // Royal Blue
+    background: '#090D16',
+    surface: '#1E293B',
+    text: '#F1F5F9',         // Light Gray
+    swatches: ['#1E3A8A', '#FF6B00', '#F1F5F9'],
+  },
+};
+
 export interface AppSettings {
   defaultView: 'agenda' | 'week' | 'month';
   defaultFilter: 'all_followed' | 'my_schedule';
   accentColor: string;
+  themeScheme: ThemeSchemeKey;
   dayOfAnnouncements: boolean;
   eventReminders: '1h' | '24h' | 'none';
   showOnPublicRoster: boolean;
@@ -67,6 +139,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultView: 'agenda',
   defaultFilter: 'all_followed',
   accentColor: '#2563EB',
+  themeScheme: 'modern_stem',
   dayOfAnnouncements: true,
   eventReminders: '1h',
   showOnPublicRoster: true,
@@ -74,11 +147,11 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 
 export const ACCENT_COLOR_OPTIONS = [
   { name: 'Electric Blue', hex: '#2563EB' },
-  { name: 'Sky Cyan', hex: '#0284C7' },
-  { name: 'BU Crimson', hex: '#CC0000' },
-  { name: 'Emerald', hex: '#10B981' },
-  { name: 'Sunset Amber', hex: '#F59E0B' },
-  { name: 'Coral Rose', hex: '#F43F5E' },
+  { name: 'Warm Gold', hex: '#F59E0B' },
+  { name: 'Terracotta Coral', hex: '#E07A5F' },
+  { name: 'Competition Orange', hex: '#FF6B00' },
+  { name: 'Mint Green', hex: '#10B981' },
+  { name: 'Collegiate Navy', hex: '#1E3A8A' },
 ];
 
 const SETTINGS_KEY = 'clubhub_user_settings';

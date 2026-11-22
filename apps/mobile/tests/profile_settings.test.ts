@@ -1,10 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+export type ThemeSchemeKey = 'modern_stem' | 'scholarly' | 'creative' | 'competition';
+
 export interface AppSettings {
   defaultView: 'agenda' | 'week' | 'month';
   defaultFilter: 'all_followed' | 'my_schedule';
   accentColor: string;
+  themeScheme: ThemeSchemeKey;
   dayOfAnnouncements: boolean;
   eventReminders: '1h' | '24h' | 'none';
   showOnPublicRoster: boolean;
@@ -14,6 +17,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultView: 'agenda',
   defaultFilter: 'all_followed',
   accentColor: '#2563EB',
+  themeScheme: 'modern_stem',
   dayOfAnnouncements: true,
   eventReminders: '1h',
   showOnPublicRoster: true,
@@ -21,12 +25,39 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 
 export const ACCENT_COLOR_OPTIONS = [
   { name: 'Electric Blue', hex: '#2563EB' },
-  { name: 'Sky Cyan', hex: '#0284C7' },
-  { name: 'BU Crimson', hex: '#CC0000' },
-  { name: 'Emerald', hex: '#10B981' },
-  { name: 'Sunset Amber', hex: '#F59E0B' },
-  { name: 'Coral Rose', hex: '#F43F5E' },
+  { name: 'Warm Gold', hex: '#F59E0B' },
+  { name: 'Terracotta Coral', hex: '#E07A5F' },
+  { name: 'Competition Orange', hex: '#FF6B00' },
+  { name: 'Mint Green', hex: '#10B981' },
+  { name: 'Collegiate Navy', hex: '#1E3A8A' },
 ];
+
+export const THEME_SCHEMES = {
+  modern_stem: {
+    name: 'Modern STEM & Coding',
+    primary: '#2563EB',
+    accent: '#10B981',
+    swatches: ['#0F172A', '#2563EB', '#10B981'],
+  },
+  scholarly: {
+    name: 'Classic Scholarly',
+    primary: '#1E3A8A',
+    accent: '#F59E0B',
+    swatches: ['#1E3A8A', '#F59E0B', '#F8FAFC'],
+  },
+  creative: {
+    name: 'Creative & Humanities',
+    primary: '#E07A5F',
+    accent: '#FB923C',
+    swatches: ['#1C1917', '#E07A5F', '#FAF5EF'],
+  },
+  competition: {
+    name: 'Campus & Competition Energy',
+    primary: '#FF6B00',
+    accent: '#2563EB',
+    swatches: ['#1E3A8A', '#FF6B00', '#F1F5F9'],
+  },
+};
 
 function mergeSettings(existing: AppSettings, incoming: Partial<AppSettings>): AppSettings {
   return {
@@ -68,6 +99,21 @@ describe('Profile and App Customization Settings', () => {
     for (const opt of ACCENT_COLOR_OPTIONS) {
       assert.match(opt.hex, /^#[0-9A-Fa-f]{6}$/);
       assert.ok(opt.name.length > 0);
+    }
+  });
+
+  it('supports the 4 campus theme schemes with valid palettes and swatches', () => {
+    const keys = ['modern_stem', 'scholarly', 'creative', 'competition'] as const;
+    for (const key of keys) {
+      const scheme = THEME_SCHEMES[key];
+      assert.ok(scheme, `Scheme ${key} should exist`);
+      assert.ok(scheme.name.length > 0);
+      assert.match(scheme.primary, /^#[0-9A-Fa-f]{6}$/);
+      assert.match(scheme.accent, /^#[0-9A-Fa-f]{6}$/);
+      assert.equal(scheme.swatches.length, 3);
+      for (const sw of scheme.swatches) {
+        assert.match(sw, /^#[0-9A-Fa-f]{6}$/);
+      }
     }
   });
 

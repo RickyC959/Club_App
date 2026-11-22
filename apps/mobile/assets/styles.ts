@@ -522,6 +522,63 @@ export const profileStyles = StyleSheet.create({
     gap: 12,
     marginTop: 8,
   },
+  schemeCard: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.lg,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
+    marginBottom: 10,
+  },
+  schemeCardActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.surfaceHover,
+  },
+  schemeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  schemeTitleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  schemeName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+  },
+  schemeTagline: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  schemeDescription: {
+    fontSize: 12,
+    color: theme.colors.textSecondary,
+    lineHeight: 16,
+    marginBottom: 10,
+  },
+  schemeSwatchesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  schemeSwatch: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  schemeSwatchLabel: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+    marginLeft: 4,
+  },
   colorCircle: {
     width: 36,
     height: 36,

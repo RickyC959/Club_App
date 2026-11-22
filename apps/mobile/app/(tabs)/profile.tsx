@@ -26,6 +26,8 @@ import {
   AppSettings,
   ACCENT_COLOR_OPTIONS,
   DEFAULT_APP_SETTINGS,
+  THEME_SCHEMES,
+  ThemeSchemeKey,
 } from '../../lib/storage';
 import { profileStyles as styles, theme } from '../../assets/styles';
 
@@ -456,11 +458,93 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.settingsCard}>
-              {/* Accent Color */}
+              {/* Campus Color Scheme Presets */}
+              <View style={styles.settingItem}>
+                <View style={styles.settingLabelRow}>
+                  <Ionicons name="color-filter-outline" size={18} color={settings.accentColor} />
+                  <Text style={styles.settingLabel}>Campus Theme Schemes</Text>
+                </View>
+                <Text style={styles.settingSubtext}>
+                  Curated palettes optimized for student focus, reading, creativity, and competition
+                </Text>
+
+                <View style={{ marginTop: 12 }}>
+                  {(Object.keys(THEME_SCHEMES) as ThemeSchemeKey[]).map((sKey) => {
+                    const scheme = THEME_SCHEMES[sKey];
+                    const isSelected = (settings.themeScheme || 'modern_stem') === sKey;
+                    return (
+                      <TouchableOpacity
+                        key={sKey}
+                        style={[
+                          styles.schemeCard,
+                          isSelected && [
+                            styles.schemeCardActive,
+                            { borderColor: scheme.primary },
+                          ],
+                        ]}
+                        onPress={() =>
+                          handleUpdateSetting({
+                            themeScheme: sKey,
+                            accentColor: scheme.primary,
+                          })
+                        }
+                        activeOpacity={0.85}
+                      >
+                        <View style={styles.schemeHeaderRow}>
+                          <View style={styles.schemeTitleLeft}>
+                            <Ionicons
+                              name={scheme.icon as any}
+                              size={18}
+                              color={isSelected ? scheme.primary : '#94A3B8'}
+                            />
+                            <Text style={styles.schemeName}>{scheme.name}</Text>
+                          </View>
+                          <Ionicons
+                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            size={18}
+                            color={isSelected ? scheme.primary : '#64748B'}
+                          />
+                        </View>
+
+                        <Text
+                          style={[
+                            styles.schemeTagline,
+                            { color: isSelected ? scheme.primary : '#94A3B8' },
+                          ]}
+                        >
+                          {scheme.tagline}
+                        </Text>
+                        <Text style={styles.schemeDescription}>{scheme.description}</Text>
+
+                        <View style={styles.schemeSwatchesRow}>
+                          {scheme.swatches.map((colorHex, sIdx) => (
+                            <View
+                              key={sIdx}
+                              style={[styles.schemeSwatch, { backgroundColor: colorHex }]}
+                            />
+                          ))}
+                          <Text style={styles.schemeSwatchLabel}>
+                            {sKey === 'scholarly'
+                              ? 'Navy • Gold • Off-White'
+                              : sKey === 'modern_stem'
+                              ? 'Slate • Blue • Mint'
+                              : sKey === 'creative'
+                              ? 'Charcoal • Terracotta • Cream'
+                              : 'Royal Blue • Orange • Gray'}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Accent Color Override */}
+              <View style={styles.settingDivider} />
               <View style={styles.settingItem}>
                 <View style={styles.settingLabelRow}>
                   <Ionicons name="color-palette-outline" size={18} color={settings.accentColor} />
-                  <Text style={styles.settingLabel}>Theme Accent Color</Text>
+                  <Text style={styles.settingLabel}>Custom Accent Swatches</Text>
                 </View>
                 <View style={styles.colorPaletteRow}>
                   {ACCENT_COLOR_OPTIONS.map((c) => {
