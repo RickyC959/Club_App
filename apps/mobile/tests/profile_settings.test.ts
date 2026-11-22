@@ -13,18 +13,19 @@ export interface AppSettings {
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultView: 'agenda',
   defaultFilter: 'all_followed',
-  accentColor: '#6366F1',
+  accentColor: '#2563EB',
   dayOfAnnouncements: true,
   eventReminders: '1h',
   showOnPublicRoster: true,
 };
 
 export const ACCENT_COLOR_OPTIONS = [
-  { name: 'Indigo', hex: '#6366F1' },
+  { name: 'Electric Blue', hex: '#2563EB' },
+  { name: 'Sky Cyan', hex: '#0284C7' },
   { name: 'BU Crimson', hex: '#CC0000' },
   { name: 'Emerald', hex: '#10B981' },
-  { name: 'Amber', hex: '#F59E0B' },
-  { name: 'Electric Sky', hex: '#0284C7' },
+  { name: 'Sunset Amber', hex: '#F59E0B' },
+  { name: 'Coral Rose', hex: '#F43F5E' },
 ];
 
 function mergeSettings(existing: AppSettings, incoming: Partial<AppSettings>): AppSettings {
@@ -40,7 +41,7 @@ describe('Profile and App Customization Settings', () => {
     const settings = rawSaved ? mergeSettings(DEFAULT_APP_SETTINGS, JSON.parse(rawSaved)) : { ...DEFAULT_APP_SETTINGS };
     assert.deepEqual(settings, DEFAULT_APP_SETTINGS);
     assert.equal(settings.defaultView, 'agenda');
-    assert.equal(settings.accentColor, '#6366F1');
+    assert.equal(settings.accentColor, '#2563EB');
     assert.equal(settings.dayOfAnnouncements, true);
     assert.equal(settings.showOnPublicRoster, true);
   });

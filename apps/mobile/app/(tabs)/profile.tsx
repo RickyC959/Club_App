@@ -27,6 +27,7 @@ import {
   ACCENT_COLOR_OPTIONS,
   DEFAULT_APP_SETTINGS,
 } from '../../lib/storage';
+import { profileStyles as styles, theme } from '../../assets/styles';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -197,7 +198,7 @@ export default function ProfileScreen() {
   if (isLoading && !user) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={settings.accentColor || '#6366F1'} />
+        <ActivityIndicator size="large" color={settings.accentColor || theme.colors.primary} />
         <Text style={styles.loadingText}>Loading your ClubHub profile...</Text>
       </View>
     );
@@ -212,7 +213,7 @@ export default function ProfileScreen() {
           Sign in to synchronize your campus events, club memberships, and calendar passes.
         </Text>
         <TouchableOpacity
-          style={[styles.signInButton, { backgroundColor: settings.accentColor || '#6366F1' }]}
+          style={[styles.signInButton, { backgroundColor: settings.accentColor || theme.colors.primary }]}
           onPress={() => router.replace('/(onboarding)/auth')}
           activeOpacity={0.8}
         >
@@ -262,7 +263,7 @@ export default function ProfileScreen() {
         >
           <View style={styles.cardRowLeft}>
             <View style={styles.iconCircle}>
-              <Ionicons name="business" size={20} color="#818CF8" />
+              <Ionicons name="business" size={20} color={theme.colors.accent} />
             </View>
             <View>
               <Text style={styles.cardRowTitle}>{currentHub?.name || 'Boston University'}</Text>
@@ -281,7 +282,7 @@ export default function ProfileScreen() {
         <View style={styles.syncCard}>
           <View style={styles.syncHeader}>
             <View style={styles.syncIconContainer}>
-              <Ionicons name="calendar" size={24} color="#818CF8" />
+              <Ionicons name="calendar" size={24} color={theme.colors.accent} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.syncTitle}>Live iCal Feed</Text>
@@ -315,7 +316,7 @@ export default function ProfileScreen() {
               <Ionicons
                 name={copied ? 'checkmark' : 'copy-outline'}
                 size={16}
-                color="#818CF8"
+                color={theme.colors.accent}
               />
               <Text style={styles.syncBtnSecondaryText}>
                 {copied ? 'Copied' : 'Share URL'}
@@ -526,7 +527,7 @@ export default function ProfileScreen() {
         >
           <View style={styles.cardRowLeft}>
             <View style={[styles.iconCircle, { backgroundColor: '#312E81' }]}>
-              <Ionicons name="qr-code-outline" size={20} color="#A5B4FC" />
+              <Ionicons name="qr-code-outline" size={20} color={theme.colors.accentLight} />
             </View>
             <View>
               <Text style={styles.cardRowTitle}>Scan QR for Web Studio</Text>
@@ -535,7 +536,7 @@ export default function ProfileScreen() {
               </Text>
             </View>
           </View>
-          <Ionicons name="scan-outline" size={20} color="#818CF8" />
+          <Ionicons name="scan-outline" size={20} color={theme.colors.accent} />
         </TouchableOpacity>
       </View>
 
@@ -617,14 +618,14 @@ export default function ProfileScreen() {
 
             {loadingHubs && hubs.length === 0 ? (
               <View style={styles.hubLoadingBox}>
-                <ActivityIndicator size="small" color="#818CF8" />
+                <ActivityIndicator size="small" color={theme.colors.accent} />
                 <Text style={styles.hubLoadingText}>Loading campus hubs...</Text>
               </View>
             ) : hubs.length === 0 ? (
               <View style={styles.hubLoadingBox}>
                 <Text style={styles.hubLoadingText}>Could not load campus hubs.</Text>
                 <TouchableOpacity style={styles.retryBtn} onPress={loadHubs} activeOpacity={0.8}>
-                  <Ionicons name="refresh" size={14} color="#818CF8" />
+                  <Ionicons name="refresh" size={14} color={theme.colors.accent} />
                   <Text style={styles.retryBtnText}>Retry</Text>
                 </TouchableOpacity>
               </View>
@@ -643,7 +644,7 @@ export default function ProfileScreen() {
                       </Text>
                       <Text style={styles.hubOptionDomain}>{hub.email_domain || hub.slug}</Text>
                     </View>
-                    {isSelected && <Ionicons name="checkmark" size={20} color="#818CF8" />}
+                    {isSelected && <Ionicons name="checkmark" size={20} color={theme.colors.accent} />}
                   </TouchableOpacity>
                 );
               })
@@ -761,640 +762,3 @@ export default function ProfileScreen() {
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0F172A',
-  },
-  content: {
-    paddingBottom: 50,
-  },
-  profileHeader: {
-    alignItems: 'center',
-    paddingVertical: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
-  },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#312E81',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#6366F1',
-    marginBottom: 12,
-  },
-  avatarText: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  userName: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  userEmail: {
-    fontSize: 14,
-    color: '#94A3B8',
-    marginTop: 2,
-  },
-  eduBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(56, 189, 248, 0.1)',
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginTop: 8,
-    gap: 6,
-  },
-  eduBadgeText: {
-    color: '#38BDF8',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  section: {
-    marginTop: 24,
-    paddingHorizontal: 16,
-  },
-  sectionHeaderBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#94A3B8',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 8,
-  },
-  editLink: {
-    color: '#818CF8',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  cardRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  cardRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#0F172A',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cardRowTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#F8FAFC',
-  },
-  cardRowSubtitle: {
-    fontSize: 12,
-    color: '#94A3B8',
-    marginTop: 2,
-  },
-  syncCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  syncHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  syncIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#312E81',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  syncTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  syncSubtitle: {
-    fontSize: 12,
-    color: '#94A3B8',
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  urlBox: {
-    backgroundColor: '#0F172A',
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  urlText: {
-    fontSize: 11,
-    fontFamily: 'Courier',
-    color: '#94A3B8',
-  },
-  syncActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 12,
-  },
-  syncBtnPrimary: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#6366F1',
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
-  },
-  syncBtnPrimaryText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  syncBtnSecondary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#818CF8',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
-  },
-  syncBtnSecondaryText: {
-    color: '#818CF8',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  tagBadge: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  tagText: {
-    color: '#A5B4FC',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  noTagsText: {
-    color: '#64748B',
-    fontSize: 13,
-  },
-  signOutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 12,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
-    gap: 8,
-  },
-  signOutBtnText: {
-    color: '#EF4444',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  versionText: {
-    textAlign: 'center',
-    color: '#475569',
-    fontSize: 11,
-    marginTop: 32,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#1E293B',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 40,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  hubOption: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#334155',
-  },
-  hubOptionSelected: {
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
-    paddingHorizontal: 8,
-    borderRadius: 8,
-  },
-  hubOptionName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#F8FAFC',
-  },
-  hubOptionNameSelected: {
-    color: '#818CF8',
-  },
-  hubOptionDomain: {
-    fontSize: 12,
-    color: '#94A3B8',
-    marginTop: 2,
-  },
-  savedBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  savedBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  settingsCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  settingItem: {
-    paddingVertical: 4,
-  },
-  settingLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  settingLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#F8FAFC',
-  },
-  settingSubtext: {
-    fontSize: 12,
-    color: '#94A3B8',
-    lineHeight: 16,
-    marginTop: 2,
-  },
-  settingDivider: {
-    height: 1,
-    backgroundColor: '#334155',
-    marginVertical: 14,
-  },
-  colorPaletteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 8,
-  },
-  colorCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  colorCircleSelected: {
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    transform: [{ scale: 1.1 }],
-  },
-  segmentContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
-    padding: 4,
-    gap: 4,
-    marginTop: 6,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 8,
-  },
-  segmentBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#94A3B8',
-  },
-  segmentBtnTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  settingSwitchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
-  },
-  centerContainer: {
-    flex: 1,
-    backgroundColor: '#0F172A',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  loadingText: {
-    color: '#94A3B8',
-    fontSize: 14,
-    marginTop: 12,
-  },
-  unauthTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#F8FAFC',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  unauthSubtitle: {
-    fontSize: 14,
-    color: '#94A3B8',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  signInButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  signInButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
-  },
-  hubLoadingBox: {
-    paddingVertical: 32,
-    alignItems: 'center',
-    gap: 8,
-  },
-  hubLoadingText: {
-    color: '#94A3B8',
-    fontSize: 13,
-  },
-  retryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: '#1E293B',
-    borderWidth: 1,
-    borderColor: '#334155',
-    marginTop: 6,
-  },
-  retryBtnText: {
-    color: '#818CF8',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  // Tablet Responsive Containers
-  contentTablet: {
-    maxWidth: 720,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  modalOverlayTablet: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  modalContentTablet: {
-    maxWidth: 520,
-    width: '100%',
-    borderRadius: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-  },
-  // Danger Zone
-  dangerZoneCard: {
-    backgroundColor: 'rgba(239, 68, 68, 0.05)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
-    padding: 16,
-  },
-  dangerHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  dangerTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#EF4444',
-  },
-  dangerDescription: {
-    fontSize: 13,
-    color: '#94A3B8',
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  deleteAccountBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-    borderWidth: 1,
-    borderColor: '#EF4444',
-    borderRadius: 12,
-    paddingVertical: 12,
-  },
-  deleteAccountBtnText: {
-    color: '#EF4444',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  // Delete Modal
-  deleteModalContent: {
-    backgroundColor: '#1E293B',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 36,
-  },
-  deleteModalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  deleteModalHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  deleteShieldIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  deleteModalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  deleteModalSubtitle: {
-    fontSize: 12,
-    color: '#EF4444',
-    marginTop: 2,
-  },
-  consequencesCard: {
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.2)',
-    padding: 14,
-    marginBottom: 16,
-  },
-  consequencesHeading: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FCA5A5',
-    marginBottom: 10,
-  },
-  consequenceItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  consequenceText: {
-    fontSize: 13,
-    color: '#E2E8F0',
-    flex: 1,
-  },
-  confirmationInstruction: {
-    fontSize: 13,
-    color: '#94A3B8',
-    marginBottom: 8,
-  },
-  boldConfirmationTarget: {
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
-  confirmationInput: {
-    backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: '#F8FAFC',
-    fontSize: 15,
-    marginBottom: 14,
-  },
-  deleteErrorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 14,
-  },
-  deleteErrorText: {
-    color: '#F87171',
-    fontSize: 12,
-    flex: 1,
-  },
-  deleteModalActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 6,
-  },
-  cancelBtn: {
-    flex: 1,
-    backgroundColor: '#334155',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  cancelBtnText: {
-    color: '#F8FAFC',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  confirmDeleteBtn: {
-    flex: 1.3,
-    flexDirection: 'row',
-    backgroundColor: '#DC2626',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  confirmDeleteBtnDisabled: {
-    backgroundColor: '#475569',
-    opacity: 0.5,
-  },
-  confirmDeleteBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  syncDisclosures: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 8,
-    lineHeight: 15,
-  },
-});

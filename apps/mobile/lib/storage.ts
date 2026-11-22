@@ -66,18 +66,19 @@ export interface AppSettings {
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultView: 'agenda',
   defaultFilter: 'all_followed',
-  accentColor: '#6366F1',
+  accentColor: '#2563EB',
   dayOfAnnouncements: true,
   eventReminders: '1h',
   showOnPublicRoster: true,
 };
 
 export const ACCENT_COLOR_OPTIONS = [
-  { name: 'Indigo', hex: '#6366F1' },
+  { name: 'Electric Blue', hex: '#2563EB' },
+  { name: 'Sky Cyan', hex: '#0284C7' },
   { name: 'BU Crimson', hex: '#CC0000' },
   { name: 'Emerald', hex: '#10B981' },
-  { name: 'Amber', hex: '#F59E0B' },
-  { name: 'Electric Sky', hex: '#0284C7' },
+  { name: 'Sunset Amber', hex: '#F59E0B' },
+  { name: 'Coral Rose', hex: '#F43F5E' },
 ];
 
 const SETTINGS_KEY = 'clubhub_user_settings';
