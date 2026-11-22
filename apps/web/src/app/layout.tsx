@@ -6,6 +6,7 @@ import { ConsentBanner } from '@/components/consent-banner';
 export const metadata: Metadata = {
   title: 'ClubHub — University & City Club Life',
   description: 'A calendar-first, user-centric hub for university clubs and post-graduate adult communities.',
+  manifest: '/manifest.json',
   openGraph: {
     title: 'ClubHub — Calendar-First Club Life',
     description: 'Centralized club discovery, schedule synchronization, and RSVP management.',

@@ -927,7 +927,7 @@ function DashboardContent() {
             </div>
 
             {/* DANGER ZONE CARD */}
-            <div className="p-6 rounded-2xl bg-rose-950/10 border border-rose-500/30 space-y-4">
+            <div id="delete-account" className="p-6 rounded-2xl bg-rose-950/10 border border-rose-500/30 space-y-4">
               <div className="flex items-center gap-2.5 text-rose-400">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
                 <h3 className="text-base font-bold text-rose-400">Danger Zone</h3>

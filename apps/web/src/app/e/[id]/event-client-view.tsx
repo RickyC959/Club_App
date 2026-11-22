@@ -24,6 +24,7 @@ import {
   Shield,
   Copy,
   Check,
+  Flag,
 } from 'lucide-react';
 
 interface EventClientViewProps {
@@ -425,6 +426,22 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
               <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line bg-slate-900/40 p-4 rounded-xl border border-slate-800/60">
                 {event.description || 'No description provided by the hosts.'}
               </p>
+            </div>
+
+            {/* UGC Safety & Content Reporting (Apple Guideline 1.2 & DMCA Compliance) */}
+            <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+              <span className="flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-blue-400" />
+                Community Standards & Safety Protected
+              </span>
+              <a
+                href={`mailto:safety@clubhub.app?subject=Report%20Event%20${encodeURIComponent(event.id)}&body=Event%20Title:%20${encodeURIComponent(event.title)}%0AEvent%20ID:%20${event.id}%0ALink:%20https://clubhub.app/e/${event.id}%0A%0APlease%20describe%20the%20safety%20or%20content%20issue:`}
+                className="inline-flex items-center gap-1.5 text-slate-400 hover:text-red-400 transition"
+                title="Flag this event for review by moderation team within 24 hours"
+              >
+                <Flag className="w-3.5 h-3.5 text-slate-400" />
+                Report Event
+              </a>
             </div>
           </div>
         </div>

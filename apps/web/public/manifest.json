@@ -1,0 +1,16 @@
+{
+  "name": "ClubHub — University & City Club Life",
+  "short_name": "ClubHub",
+  "description": "Calendar-first club discovery, schedule synchronization, and RSVP management.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/icon",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}

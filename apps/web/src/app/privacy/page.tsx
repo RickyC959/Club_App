@@ -54,6 +54,19 @@ export default function PrivacyPolicyPage() {
           <p>
             ClubHub is not directed to children under 13. We do not knowingly collect personal identifiable information from anyone under the age of 13. If you become aware that a child has provided us with personal information without parental consent, please contact us at <span className="text-indigo-400 font-mono">privacy@clubhub.app</span>.
           </p>
+
+          <h2 id="account-deletion" className="text-base font-bold text-white pt-2">6. Account &amp; Data Deletion (Google Play &amp; Apple Compliance)</h2>
+          <p>
+            You have the absolute right to permanently delete your ClubHub account and all associated personal data at any time. Upon deletion, all identifiers, RSVPs, club memberships, push tokens, and calendar feeds are immediately purged from our active systems.
+          </p>
+          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-2">
+            <p className="text-slate-200 font-semibold">How to delete your account:</p>
+            <ul className="list-disc list-inside text-slate-400 space-y-1">
+              <li>Inside the iOS / Android Mobile App: Go to <strong>Profile → Danger Zone → Delete Account</strong>.</li>
+              <li>On the Web: Open the <Link href="/dashboard#delete-account" className="text-blue-400 underline">Student Dashboard Danger Zone</Link>.</li>
+              <li>Direct Request without logging in: Email <a href="mailto:privacy@clubhub.app?subject=Account%20Deletion%20Request" className="text-blue-400 underline">privacy@clubhub.app</a> with the subject <em>&quot;Account Deletion Request&quot;</em> from your registered account email.</li>
+            </ul>
+          </div>
         </section>
 
         <div className="pt-6 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">

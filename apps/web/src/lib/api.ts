@@ -15,6 +15,8 @@ export const apiClient = createApiClient({
 export function setAuthToken(token: string) {
   if (typeof window !== 'undefined') {
     localStorage.setItem('clubhub_token', token);
+    const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `clubhub_token=${encodeURIComponent(token)}; path=/; max-age=2592000; SameSite=Lax${secureFlag}`;
   }
 }
 
@@ -22,6 +24,7 @@ export function removeAuthToken() {
   if (typeof window !== 'undefined') {
     localStorage.removeItem('clubhub_token');
     localStorage.removeItem('clubhub_user');
+    document.cookie = 'clubhub_token=; path=/; max-age=0; SameSite=Lax';
   }
 }
 

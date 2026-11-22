@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { apiClient } from '@/lib/api';
-import { Users, Globe, MessageSquare, Calendar, MapPin, ArrowRight } from 'lucide-react';
+import { Users, Globe, MessageSquare, Calendar, MapPin, ArrowRight, Shield, Flag } from 'lucide-react';
 import { InstagramIcon } from '@/components/icons';
 import { Navbar } from '@/components/navbar';
 
@@ -212,6 +212,22 @@ export default async function ClubDetailPage({ params }: Props) {
             })}
           </div>
         )}
+
+        {/* UGC Safety & Moderation Reporting (Apple Guideline 1.2 Compliance) */}
+        <div className="pt-8 mt-12 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <span className="flex items-center gap-1.5">
+            <Shield className="w-3.5 h-3.5 text-blue-400" />
+            ClubHub Campus Guidelines & Safety Enforced
+          </span>
+          <a
+            href={`mailto:safety@clubhub.app?subject=Report%20Club%20${encodeURIComponent(club.slug)}&body=Club%20Name:%20${encodeURIComponent(club.name)}%0AClub%20Slug:%20${club.slug}%0A%0APlease%20describe%20the%20safety%20or%20content%20violation:`}
+            className="inline-flex items-center gap-1.5 text-slate-400 hover:text-red-400 transition"
+            title="Report this club profile or its content to safety team"
+          >
+            <Flag className="w-3.5 h-3.5 text-slate-400" />
+            Report Club
+          </a>
+        </div>
       </main>
     </div>
   );
