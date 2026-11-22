@@ -19,6 +19,7 @@ import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { formatCoHostLabel } from '@clubhub/shared';
 import { useAppTheme } from '../../lib/theme-context';
+import { SkeletonDetail } from '../../components/skeleton';
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -137,11 +138,7 @@ export default function EventDetailScreen() {
   };
 
   if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#818CF8" />
-      </View>
-    );
+    return <SkeletonDetail />;
   }
 
   if (!event) {

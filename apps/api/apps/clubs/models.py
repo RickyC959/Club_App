@@ -45,6 +45,10 @@ class Membership(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['user', 'club'], name='unique_user_club_membership')
         ]
+        indexes = [
+            models.Index(fields=['user', 'role']),
+            models.Index(fields=['user', 'show_on_calendar']),
+        ]
 
     def __str__(self):
         return f"{self.user.email} - {self.club.name} ({self.role})"

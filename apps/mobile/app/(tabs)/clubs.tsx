@@ -16,6 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { useAppTheme } from '../../lib/theme-context';
+import { SkeletonRow } from '../../components/skeleton';
+import { useDebounce } from '../../lib/use-debounce';
 
 export default function ClubsScreen() {
   const router = useRouter();
@@ -27,6 +29,7 @@ export default function ClubsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   const loadClubs = useCallback(async () => {
     try {
@@ -104,11 +107,11 @@ export default function ClubsScreen() {
   const followedClubs = allClubs.filter((c) => c.user_role === 'follower');
   const discoverClubs = allClubs.filter((c) => !c.user_role);
 
-  const filteredDiscover = searchQuery.trim()
+  const filteredDiscover = debouncedSearch.trim()
     ? allClubs.filter(
         (c) =>
-          c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (c.tags && c.tags.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase())))
+          c.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+          (c.tags && c.tags.some((t: string) => t.toLowerCase().includes(debouncedSearch.toLowerCase())))
       )
     : discoverClubs;
 
@@ -132,9 +135,7 @@ export default function ClubsScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={primaryColor} />
-        </View>
+        <SkeletonRow count={5} />
       ) : (
         <FlatList
           data={[1]} // Single dummy item to use FlatList with nested sections

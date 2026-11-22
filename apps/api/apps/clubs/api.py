@@ -84,6 +84,8 @@ def list_clubs(
     request,
     hub_id: Optional[uuid.UUID] = None,
     managed_only: bool = False,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
 ):
     user = request.auth
     qs = Club.objects.all().select_related('hub')
@@ -95,21 +97,32 @@ def list_clubs(
             return []
         qs = qs.filter(memberships__user=user, memberships__role__in=['officer', 'owner'])
 
+    if limit is not None:
+        start_idx = offset or 0
+        qs = qs[start_idx:start_idx + limit]
+
+    user_memberships = {}
+    pending_counts = {}
+    if user:
+        user_memberships = {
+            m.club_id: m
+            for m in Membership.objects.filter(user=user)
+        }
+        officer_club_ids = [cid for cid, m in user_memberships.items() if m.role in ['officer', 'owner']]
+        if officer_club_ids:
+            from apps.events.models import EventHost
+            rows = EventHost.objects.filter(
+                club_id__in=officer_club_ids, role='co_host', status='pending'
+            ).values('club_id').annotate(c=Count('id'))
+            pending_counts = {r['club_id']: r['c'] for r in rows}
+
     result = []
     for club in qs.order_by('name'):
-        user_role = None
-        show_on_cal = True
-        notif = 'rsvp_only'
-        if user:
-            m = club.memberships.filter(user=user).first()
-            if m:
-                user_role = m.role
-                show_on_cal = m.show_on_calendar
-                notif = m.notif_level
-
-        pending_collabs = 0
-        if user_role in ['officer', 'owner']:
-            pending_collabs = club.event_hosts.filter(role='co_host', status='pending').count()
+        m = user_memberships.get(club.id)
+        user_role = m.role if m else None
+        show_on_cal = m.show_on_calendar if m else True
+        notif = m.notif_level if m else 'rsvp_only'
+        pending_collabs = pending_counts.get(club.id, 0)
 
         result.append({
             'id': club.id,

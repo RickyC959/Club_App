@@ -16,7 +16,7 @@ class Event(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True, default='')
     start_time = models.DateTimeField(db_index=True)
-    end_time = models.DateTimeField()
+    end_time = models.DateTimeField(db_index=True)
     location_name = models.CharField(max_length=200)
     location_address = models.CharField(max_length=300, blank=True, default='')
     flyer_image_url = models.URLField(max_length=1000, null=True, blank=True)
@@ -29,6 +29,12 @@ class Event(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['status', 'start_time']),
+            models.Index(fields=['status', 'end_time']),
+        ]
 
     def __str__(self):
         return f"{self.title} ({self.start_time.strftime('%b %d, %Y %H:%M')})"
@@ -66,6 +72,10 @@ class EventHost(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['event', 'club'], name='unique_event_club_host')
         ]
+        indexes = [
+            models.Index(fields=['club', 'status']),
+            models.Index(fields=['club', 'role', 'status']),
+        ]
 
     def __str__(self):
         return f"{self.event.title} - {self.club.name} ({self.role}, {self.status})"
@@ -90,6 +100,10 @@ class EventState(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['user', 'event'], name='unique_user_event_state')
+        ]
+        indexes = [
+            models.Index(fields=['user', 'rsvp_status', 'is_hidden']),
+            models.Index(fields=['event', 'rsvp_status']),
         ]
 
     def __str__(self):

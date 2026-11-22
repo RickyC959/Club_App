@@ -6,8 +6,10 @@ from django.utils import timezone
 from django.db.models import Count, Q, F
 from ninja import Router, Schema
 from config.auth import OptionalAuthBearer
+from django.core.cache import cache
 from .models import Hub
 from apps.events.models import Event, EventHost, EventState
+from apps.clubs.models import Membership
 
 router = Router(tags=['Hubs & Discovery'])
 
@@ -77,7 +79,12 @@ class EventWithDetailsSchema(Schema):
 
 @router.get('/hubs', response=List[HubSchema], auth=None)
 def list_hubs(request):
-    return Hub.objects.all().order_by('name')
+    cached = cache.get('hub_list')
+    if cached is not None:
+        return cached
+    hubs = list(Hub.objects.all().order_by('name'))
+    cache.set('hub_list', hubs, 300)
+    return hubs
 
 @router.get('/hubs/{hub_id}', response=HubSchema, auth=None)
 def get_hub(request, hub_id: uuid.UUID):
@@ -89,6 +96,8 @@ def discover_events(
     hub_id: uuid.UUID,
     filter: Optional[str] = None,
     q: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
 ):
     hub = get_object_or_404(Hub, id=hub_id)
     user = request.auth
@@ -130,18 +139,27 @@ def discover_events(
         'announcements',
     ).order_by('start_time')
 
+    if limit is not None:
+        start_idx = offset or 0
+        events_qs = events_qs[start_idx:start_idx + limit]
+
     result = []
     user_interests = set(user.interest_tags) if user and user.interest_tags else set()
+    user_officer_club_ids = set()
+    if user:
+        user_officer_club_ids = set(
+            Membership.objects.filter(user=user, role__in=['officer', 'owner']).values_list('club_id', flat=True)
+        )
 
     for event in events_qs:
-        # Check if user hid this event
-        user_state = None
-        if user:
-            user_state = event.user_states.filter(user=user).first()
-            if user_state and user_state.is_hidden:
-                continue
+        # In-memory evaluation from prefetched user_states (0 queries)
+        all_states = list(event.user_states.all())
+        user_state = next((s for s in all_states if s.user_id == user.id), None) if user else None
+        if user_state and user_state.is_hidden:
+            continue
 
-        hosts_list = list(event.hosts.filter(status='accepted').select_related('club'))
+        # In-memory evaluation from prefetched hosts (0 queries)
+        hosts_list = [h for h in event.hosts.all() if h.status == 'accepted']
         primary_host_obj = next((h for h in hosts_list if h.role == 'primary'), None)
         if not primary_host_obj and hosts_list:
             primary_host_obj = hosts_list[0]
@@ -150,19 +168,21 @@ def discover_events(
 
         co_hosts_list = [h.club for h in hosts_list if h.role == 'co_host']
 
-        going_count = event.user_states.filter(rsvp_status='going').count()
-        interested_count = event.user_states.filter(rsvp_status='interested').count()
-        checked_in_count = event.user_states.filter(checked_in_at__isnull=False).count()
+        going_count = sum(1 for s in all_states if s.rsvp_status == 'going')
+        interested_count = sum(1 for s in all_states if s.rsvp_status == 'interested')
+        checked_in_count = sum(1 for s in all_states if s.checked_in_at is not None)
 
-        # Check user permissions
+        # In-memory officer permission check (0 queries)
         can_edit = False
         user_host_role = None
         if user:
-            user_host = next((h for h in hosts_list if h.club.memberships.filter(user=user, role__in=['officer', 'owner']).exists()), None)
+            user_host = next((h for h in hosts_list if h.club_id in user_officer_club_ids), None)
             if user_host:
                 user_host_role = user_host.role
                 if user_host.role == 'primary' or (user_host.role == 'co_host' and user_host.can_edit):
                     can_edit = True
+            if user.is_staff or event.created_by_id == user.id:
+                can_edit = True
 
         result.append({
             'id': event.id,

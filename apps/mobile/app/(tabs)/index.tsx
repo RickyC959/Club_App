@@ -9,6 +9,7 @@ import {
   Modal,
   ScrollView,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +18,7 @@ import { useAuth } from '../../lib/auth-context';
 import { formatCoHostLabel } from '@clubhub/shared';
 import { getAppSettings } from '../../lib/storage';
 import { useAppTheme } from '../../lib/theme-context';
+import { SkeletonCard } from '../../components/skeleton';
 import {
   DayCell,
   formatDateKey,
@@ -344,9 +346,7 @@ export default function CalendarScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.loader}>
-          <ActivityIndicator size="large" color={primaryColor} />
-        </View>
+        <SkeletonCard count={3} />
       ) : (
         <>
           {/* VIEW 1: AGENDA (Continuous chronological list) */}
@@ -375,6 +375,10 @@ export default function CalendarScreen() {
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.agendaList}
                 renderItem={({ item }) => renderEventCard(item)}
+                initialNumToRender={8}
+                maxToRenderPerBatch={10}
+                windowSize={5}
+                removeClippedSubviews={Platform.OS === 'android'}
               />
             )
           )}

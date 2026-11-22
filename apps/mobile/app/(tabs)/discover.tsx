@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Image,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,8 @@ import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { PERKS, formatCoHostLabel } from '@clubhub/shared';
 import { useAppTheme } from '../../lib/theme-context';
+import { SkeletonCard } from '../../components/skeleton';
+import { useDebounce } from '../../lib/use-debounce';
 
 export default function DiscoverScreen() {
   const router = useRouter();
@@ -27,6 +30,7 @@ export default function DiscoverScreen() {
   const [clubs, setClubs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 350);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
   const filters = [
@@ -36,7 +40,7 @@ export default function DiscoverScreen() {
     { id: 'beginner_friendly', label: '🌱 Beginner Friendly' },
   ];
 
-  const loadDiscover = async () => {
+  const loadDiscover = async (queryText?: string) => {
     setLoading(true);
     try {
       const hubId = user?.active_hub_id;
@@ -49,13 +53,14 @@ export default function DiscoverScreen() {
       }
 
       if (targetHubId) {
+        const queryTerm = queryText !== undefined ? queryText : debouncedSearch;
         const [evRes, clubsRes] = await Promise.all([
           apiClient.GET('/hubs/{hub_id}/discover', {
             params: {
               path: { hub_id: targetHubId },
               query: {
                 filter: activeFilter ? (activeFilter as any) : undefined,
-                q: searchQuery || undefined,
+                q: queryTerm || undefined,
               },
             },
           }),
@@ -75,8 +80,8 @@ export default function DiscoverScreen() {
   };
 
   useEffect(() => {
-    loadDiscover();
-  }, [activeFilter, user]);
+    loadDiscover(debouncedSearch);
+  }, [activeFilter, user, debouncedSearch]);
 
   const toggleFilter = (fId: string) => {
     setActiveFilter((prev) => (prev === fId ? null : fId));
@@ -96,11 +101,11 @@ export default function DiscoverScreen() {
             placeholderTextColor={scheme.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            onSubmitEditing={loadDiscover}
+            onSubmitEditing={() => loadDiscover(debouncedSearch)}
             returnKeyType="search"
           />
           {searchQuery ? (
-            <TouchableOpacity onPress={() => { setSearchQuery(''); loadDiscover(); }}>
+            <TouchableOpacity onPress={() => { setSearchQuery(''); loadDiscover(''); }}>
               <Ionicons name="close-circle" size={16} color={scheme.textMuted} />
             </TouchableOpacity>
           ) : null}
@@ -133,14 +138,16 @@ export default function DiscoverScreen() {
 
       {/* Main Feed */}
       {loading ? (
-        <View style={styles.loader}>
-          <ActivityIndicator size="large" color={primaryColor} />
-        </View>
+        <SkeletonCard count={3} />
       ) : (
         <FlatList
           data={events}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.feed}
+          initialNumToRender={8}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={Platform.OS === 'android'}
           ListHeaderComponent={
             <>
               {/* Active Clubs Strip */}

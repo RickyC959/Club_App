@@ -135,8 +135,16 @@ class EventAnnouncementSchema(Schema):
 class CheckInRequest(Schema):
     user_id: Optional[uuid.UUID] = None
 
-def _format_event_payload(event: Event, user: Optional[User]) -> dict:
-    hosts_list = list(event.hosts.select_related('club'))
+def _format_event_payload(
+    event: Event,
+    user: Optional[User],
+    user_officer_club_ids: Optional[set] = None,
+) -> dict:
+    if hasattr(event, '_prefetched_objects_cache') and 'hosts' in event._prefetched_objects_cache:
+        hosts_list = list(event.hosts.all())
+    else:
+        hosts_list = list(event.hosts.select_related('club'))
+
     accepted_hosts = [h for h in hosts_list if h.status == 'accepted']
     primary_host_obj = next((h for h in hosts_list if h.role == 'primary'), None)
     if not primary_host_obj and hosts_list:
@@ -144,18 +152,29 @@ def _format_event_payload(event: Event, user: Optional[User]) -> dict:
 
     co_hosts_list = [h.club for h in accepted_hosts if h.role == 'co_host']
 
-    going_count = event.user_states.filter(rsvp_status='going').count()
-    interested_count = event.user_states.filter(rsvp_status='interested').count()
-    checked_in_count = event.user_states.filter(checked_in_at__isnull=False).count()
+    if hasattr(event, '_prefetched_objects_cache') and 'user_states' in event._prefetched_objects_cache:
+        all_states = list(event.user_states.all())
+        going_count = sum(1 for s in all_states if s.rsvp_status == 'going')
+        interested_count = sum(1 for s in all_states if s.rsvp_status == 'interested')
+        checked_in_count = sum(1 for s in all_states if s.checked_in_at is not None)
+        user_state = next((s for s in all_states if s.user_id == user.id), None) if user else None
+    else:
+        going_count = event.user_states.filter(rsvp_status='going').count()
+        interested_count = event.user_states.filter(rsvp_status='interested').count()
+        checked_in_count = event.user_states.filter(checked_in_at__isnull=False).count()
+        user_state = event.user_states.filter(user=user).first() if user else None
 
-    user_state = None
     can_edit = False
     user_host_role = None
 
     if user:
-        user_state = event.user_states.filter(user=user).first()
+        if user_officer_club_ids is None:
+            user_officer_club_ids = set(
+                Membership.objects.filter(user=user, role__in=['officer', 'owner']).values_list('club_id', flat=True)
+            )
+
         for h in hosts_list:
-            if h.club.memberships.filter(user=user, role__in=['officer', 'owner']).exists():
+            if h.club_id in user_officer_club_ids:
                 if h.role == 'primary':
                     user_host_role = 'primary'
                     can_edit = True
@@ -234,6 +253,8 @@ def get_user_calendar(
     mode: str = 'my_schedule',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
 ):
     user = request.auth
     now = timezone.now()
@@ -281,7 +302,14 @@ def get_user_calendar(
             pass
 
     events_qs = events_qs.order_by('start_time').prefetch_related('hosts__club', 'user_states')
-    return [_format_event_payload(ev, user) for ev in events_qs]
+    if limit is not None:
+        start_idx = offset or 0
+        events_qs = events_qs[start_idx:start_idx + limit]
+
+    user_officer_club_ids = set(
+        Membership.objects.filter(user=user, role__in=['officer', 'owner']).values_list('club_id', flat=True)
+    )
+    return [_format_event_payload(ev, user, user_officer_club_ids) for ev in events_qs]
 
 @router.post('/events', response={201: EventWithDetailsSchema}, auth=AuthBearer())
 def create_event(request, data: CreateEventRequest):

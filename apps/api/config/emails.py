@@ -85,3 +85,31 @@ def create_compliant_email(
     msg.extra_headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
 
     return msg
+
+def send_compliant_email_async(
+    subject: str,
+    recipient_email: str,
+    body_text: str,
+    body_html: Optional[str] = None,
+    calendar_sync_token: Optional[str] = None,
+    is_marketing: bool = True,
+):
+    """
+    Builds a CAN-SPAM compliant email and dispatches it in the background worker pool,
+    preventing any latency or timeout impact on the caller HTTP request.
+    """
+    from .tasks import enqueue_background_task
+
+    msg = create_compliant_email(
+        subject=subject,
+        recipient_email=recipient_email,
+        body_text=body_text,
+        body_html=body_html,
+        calendar_sync_token=calendar_sync_token,
+        is_marketing=is_marketing,
+    )
+
+    def _send():
+        msg.send(fail_silently=True)
+
+    return enqueue_background_task(_send)

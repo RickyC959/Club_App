@@ -1,7 +1,10 @@
 import uuid
+import json
+import time
 from typing import Optional, List
 from django.shortcuts import get_object_or_404
 from django.conf import settings
+from django.http import StreamingHttpResponse
 from ninja import Router, Schema
 from config.auth import OptionalAuthBearer, AuthBearer
 from apps.hubs.models import Hub
@@ -59,7 +62,7 @@ def presign_flyer_upload(request, data: PresignRequest):
             endpoint_url=f"https://{r2_account_id}.r2.cloudflarestorage.com",
             aws_access_key_id=r2_access_key,
             aws_secret_access_key=r2_secret_key,
-            config=Config(signature_version='s3v4'),
+            config=Config(signature_version='s3v4', connect_timeout=5, read_timeout=10),
             region_name='auto',
         )
         upload_url = s3.generate_presigned_url(
@@ -97,3 +100,32 @@ def parse_flyer(request, data: ParseFlyerRequest):
         hub=hub,
     )
     return result
+
+@router.post('/flyers/stream-parse', auth=OptionalAuthBearer())
+def stream_parse_flyer(request, data: ParseFlyerRequest):
+    """
+    Streams AI extraction tokens/chunks via Server-Sent Events (SSE),
+    enabling progressive UI rendering without waiting for full generation.
+    """
+    hub = None
+    if data.hub_id:
+        hub = Hub.objects.filter(id=data.hub_id).first()
+    elif request.auth and request.auth.active_hub:
+        hub = request.auth.active_hub
+
+    def event_stream():
+        yield "event: start\ndata: {}\n\n"
+        result = parse_flyer_content(
+            flyer_image_url=data.flyer_image_url,
+            raw_text=data.raw_text,
+            hub=hub,
+        )
+        for key, val in result.items():
+            chunk = json.dumps({key: val})
+            yield f"data: {chunk}\n\n"
+        yield "event: done\ndata: [DONE]\n\n"
+
+    response = StreamingHttpResponse(event_stream(), content_type='text/event-stream')
+    response['Cache-Control'] = 'no-cache'
+    response['X-Accel-Buffering'] = 'no'
+    return response
