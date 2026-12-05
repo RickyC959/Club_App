@@ -22,7 +22,7 @@ test.describe('ClubHub Next.js 15 Web E2E Suite', () => {
     await page.goto('/');
 
     // Validate page header and brand presence
-    await expect(page.locator('h1, header, nav')).toBeVisible();
+    await expect(page.locator('h1, header, nav').first()).toBeVisible();
 
     // Invariant: Zero React hydration mismatch errors allowed in console
     const hydrationErrors = consoleErrors.filter((err) =>
@@ -51,9 +51,11 @@ test.describe('ClubHub Next.js 15 Web E2E Suite', () => {
   test('verifies login redirection and unauthenticated state safeguards', async ({ page }) => {
     await page.goto('/dashboard');
 
-    // Attempting to access protected dashboard while logged out should redirect or display login prompt
-    await page.waitForURL((url) => url.pathname.includes('/login') || url.pathname.includes('/'));
-    expect(page.url()).toMatch(/\/(login|\?.*)?$/);
+    // Attempting to access protected dashboard while logged out should redirect or display sign-in gate
+    const signInGate = page.getByRole('heading', { name: /Student Sign-In Required/i });
+    const signInLink = page.getByRole('link', { name: /Sign In \/ Join Campus/i });
+    await expect(signInGate).toBeVisible();
+    await expect(signInLink).toHaveAttribute('href', '/login?redirect=/dashboard');
   });
 
 });

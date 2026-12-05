@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  ActivityIndicator,
   ScrollView,
   Image,
   Platform,
@@ -23,8 +22,7 @@ import { useDebounce } from '../../lib/use-debounce';
 export default function DiscoverScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { scheme, accentColor } = useAppTheme();
-  const primaryColor = accentColor || scheme.primary;
+  const { tokens } = useAppTheme();
 
   const [events, setEvents] = useState<any[]>([]);
   const [clubs, setClubs] = useState<any[]>([]);
@@ -34,17 +32,16 @@ export default function DiscoverScreen() {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
   const filters = [
-    { id: 'tonight', label: '🌙 Tonight' },
-    { id: 'weekend', label: '🎉 This Weekend' },
-    { id: 'free_food', label: '🍕 Free Food' },
-    { id: 'beginner_friendly', label: '🌱 Beginner Friendly' },
-  ];
+    { id: 'tonight', label: 'Tonight', icon: 'moon-outline' },
+    { id: 'weekend', label: 'This Weekend', icon: 'calendar-outline' },
+    { id: 'free_food', label: 'Free Food', icon: 'restaurant-outline' },
+    { id: 'beginner_friendly', label: 'Beginner Friendly', icon: 'leaf-outline' },
+  ] as const;
 
   const loadDiscover = async (queryText?: string) => {
     setLoading(true);
     try {
       const hubId = user?.active_hub_id;
-      // If user has no active hub id yet, query hubs to get BU id
       let targetHubId = hubId;
       if (!targetHubId) {
         const hubsRes = await apiClient.GET('/hubs', {});
@@ -90,15 +87,15 @@ export default function DiscoverScreen() {
   const happeningSoon = events.slice(0, 4);
 
   return (
-    <View style={[styles.container, { backgroundColor: scheme.background }]}>
+    <View style={[styles.container, { backgroundColor: tokens.bgApp }]}>
       {/* Search Bar */}
       <View style={styles.searchRow}>
-        <View style={[styles.searchBar, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
-          <Ionicons name="search" size={18} color={scheme.textMuted} style={styles.searchIcon} />
+        <View style={[styles.searchBar, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+          <Ionicons name="search-outline" size={18} color={tokens.textMuted} style={styles.searchIcon} />
           <TextInput
-            style={[styles.searchInput, { color: scheme.text }]}
+            style={[styles.searchInput, { color: tokens.textPrimary }]}
             placeholder="Search events, workshops, clubs..."
-            placeholderTextColor={scheme.textMuted}
+            placeholderTextColor={tokens.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
             onSubmitEditing={() => loadDiscover(debouncedSearch)}
@@ -106,7 +103,7 @@ export default function DiscoverScreen() {
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => { setSearchQuery(''); loadDiscover(''); }}>
-              <Ionicons name="close-circle" size={16} color={scheme.textMuted} />
+              <Ionicons name="close-circle" size={16} color={tokens.textMuted} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -122,12 +119,23 @@ export default function DiscoverScreen() {
                 key={f.id}
                 style={[
                   styles.filterChip,
-                  { backgroundColor: scheme.surface, borderColor: scheme.border },
-                  active && [styles.filterChipActive, { backgroundColor: primaryColor, borderColor: primaryColor }],
+                  { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline },
+                  active && { backgroundColor: tokens.accentPrimary, borderColor: tokens.accentPrimary },
                 ]}
                 onPress={() => toggleFilter(f.id)}
               >
-                <Text style={[styles.filterText, { color: scheme.textSecondary }, active && styles.filterTextActive]}>
+                <Ionicons
+                  name={f.icon as any}
+                  size={13}
+                  color={active ? tokens.accentOnPrimary : tokens.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.filterText,
+                    { color: active ? tokens.accentOnPrimary : tokens.textSecondary },
+                    active && styles.filterTextActive,
+                  ]}
+                >
                   {f.label}
                 </Text>
               </TouchableOpacity>
@@ -150,10 +158,9 @@ export default function DiscoverScreen() {
           removeClippedSubviews={Platform.OS === 'android'}
           ListHeaderComponent={
             <>
-              {/* Active Clubs Strip */}
               {clubs.length > 0 && !activeFilter && !searchQuery && (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: scheme.text }]}>Active Campus Clubs</Text>
+                  <Text style={[styles.sectionTitle, { color: tokens.textPrimary }]}>Active Campus Clubs</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.clubsRow}>
                     {clubs.map((c) => (
                       <TouchableOpacity
@@ -161,10 +168,10 @@ export default function DiscoverScreen() {
                         style={styles.clubPill}
                         onPress={() => router.push(`/club/${c.slug}`)}
                       >
-                        <View style={[styles.clubAvatar, { backgroundColor: `${primaryColor}20`, borderColor: scheme.border }]}>
-                          <Text style={[styles.clubAvatarText, { color: primaryColor }]}>{c.name[0]}</Text>
+                        <View style={[styles.clubAvatar, { backgroundColor: tokens.accentSoftTint, borderColor: tokens.borderHairline }]}>
+                          <Text style={[styles.clubAvatarText, { color: tokens.accentPrimary }]}>{c.name[0]}</Text>
                         </View>
-                        <Text style={[styles.clubPillName, { color: scheme.text }]} numberOfLines={1}>
+                        <Text style={[styles.clubPillName, { color: tokens.textSecondary }]} numberOfLines={1}>
                           {c.name}
                         </Text>
                       </TouchableOpacity>
@@ -173,31 +180,33 @@ export default function DiscoverScreen() {
                 </View>
               )}
 
-              {/* Happening Soon Carousel */}
               {happeningSoon.length > 0 && !activeFilter && !searchQuery && (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: scheme.text }]}>🔥 Happening Soon</Text>
+                  <View style={styles.sectionTitleRow}>
+                    <Ionicons name="time-outline" size={16} color={tokens.accentSecondary} />
+                    <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginBottom: 0 }]}>Happening Soon</Text>
+                  </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carouselRow}>
                     {happeningSoon.map((item) => (
                       <TouchableOpacity
                         key={item.id}
-                        style={[styles.carouselCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
+                        style={[styles.carouselCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
                         onPress={() => router.push(`/event/${item.id}`)}
                       >
-                        <View style={[styles.carouselImage, { backgroundColor: scheme.background }]}>
+                        <View style={[styles.carouselImage, { backgroundColor: tokens.bgElevated }]}>
                           {item.flyer_image_url ? (
                             <Image source={{ uri: item.flyer_image_url }} style={styles.img} />
                           ) : (
                             <View style={styles.imgPlaceholder}>
-                              <Ionicons name="image-outline" size={32} color={scheme.textMuted} />
+                              <Ionicons name="image-outline" size={32} color={tokens.textMuted} />
                             </View>
                           )}
                         </View>
                         <View style={styles.carouselContent}>
-                          <Text style={[styles.carouselDate, { color: primaryColor }]}>
+                          <Text style={[styles.carouselDate, { color: tokens.accentPrimary }]}>
                             {new Date(item.start_time).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                           </Text>
-                          <Text style={[styles.carouselTitle, { color: scheme.text }]} numberOfLines={1}>
+                          <Text style={[styles.carouselTitle, { color: tokens.textPrimary }]} numberOfLines={1}>
                             {item.title}
                           </Text>
                         </View>
@@ -207,7 +216,9 @@ export default function DiscoverScreen() {
                 </View>
               )}
 
-              <Text style={[styles.sectionTitle, { color: scheme.text, marginTop: 8 }]}>Explore All Events ({events.length})</Text>
+              <Text style={[styles.sectionTitle, { color: tokens.textPrimary, marginTop: 8 }]}>
+                Explore All Events ({events.length})
+              </Text>
             </>
           }
           renderItem={({ item }) => {
@@ -217,56 +228,67 @@ export default function DiscoverScreen() {
 
             return (
               <TouchableOpacity
-                style={[styles.feedCard, { backgroundColor: scheme.surface, borderColor: scheme.border }]}
+                style={[styles.feedCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
                 onPress={() => router.push(`/event/${item.id}`)}
                 activeOpacity={0.8}
               >
-                {/* Event Flyer / Banner */}
-                <View style={[styles.flyerContainer, { backgroundColor: scheme.background }]}>
+                <View style={[styles.flyerContainer, { backgroundColor: tokens.bgElevated }]}>
                   {item.flyer_image_url ? (
                     <Image source={{ uri: item.flyer_image_url }} style={styles.feedImg} />
                   ) : (
                     <View style={styles.feedImgPlaceholder}>
-                      <Ionicons name="calendar-outline" size={40} color={scheme.textMuted} />
+                      <Ionicons name="calendar-outline" size={40} color={tokens.textMuted} />
                     </View>
                   )}
-                  {/* Perks overlay */}
                   {item.perks && item.perks.length > 0 && (
                     <View style={styles.perksOverlay}>
-                      {item.perks.map((p: any) => (
-                        <View key={p} style={styles.perkChip}>
-                          <Text style={styles.perkIcon}>
-                            {PERKS[p as keyof typeof PERKS]?.icon || '✨'}
-                          </Text>
-                          <Text style={styles.perkLabel}>
-                            {PERKS[p as keyof typeof PERKS]?.label || p}
-                          </Text>
-                        </View>
-                      ))}
+                      {item.perks.map((p: any) => {
+                        const perkObj = PERKS[p as keyof typeof PERKS];
+                        return (
+                          <View
+                            key={p}
+                            style={[
+                              styles.perkChip,
+                              { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline },
+                            ]}
+                          >
+                            <Ionicons
+                              name={(perkObj?.ionicon || 'sparkles-outline') as any}
+                              size={11}
+                              color={tokens.accentPrimary}
+                            />
+                            <Text style={[styles.perkLabel, { color: tokens.textPrimary }]}>
+                              {perkObj?.label || p}
+                            </Text>
+                          </View>
+                        );
+                      })}
                     </View>
                   )}
                 </View>
 
-                {/* Card Body */}
                 <View style={styles.feedCardBody}>
                   <View style={styles.hostRow}>
-                    <Text style={[styles.hostName, { color: primaryColor }]} numberOfLines={1}>
+                    <Text style={[styles.hostName, { color: tokens.accentPrimary }]} numberOfLines={1}>
                       {coHostLabel || item.primary_club?.name}
                     </Text>
-                    <Text style={[styles.feedDate, { color: scheme.textSecondary }]}>
+                    <Text style={[styles.feedDate, { color: tokens.textSecondary }]}>
                       {startDate.toLocaleDateString([], { month: 'short', day: 'numeric' })} • {startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                     </Text>
                   </View>
 
-                  <Text style={[styles.feedTitle, { color: scheme.text }]} numberOfLines={2}>
+                  <Text style={[styles.feedTitle, { color: tokens.textPrimary }]} numberOfLines={2}>
                     {item.title}
                   </Text>
 
-                  <View style={[styles.feedFooter, { borderTopColor: scheme.border }]}>
-                    <Text style={[styles.feedLocation, { color: scheme.textSecondary }]} numberOfLines={1}>
-                      📍 {item.location_name}
-                    </Text>
-                    <Text style={[styles.feedGoing, { color: scheme.badgeText }]}>
+                  <View style={[styles.feedFooter, { borderTopColor: tokens.borderHairline }]}>
+                    <View style={styles.locationRow}>
+                      <Ionicons name="location-outline" size={13} color={tokens.textMuted} />
+                      <Text style={[styles.feedLocation, { color: tokens.textSecondary }]} numberOfLines={1}>
+                        {item.location_name}
+                      </Text>
+                    </View>
+                    <Text style={[styles.feedGoing, { color: tokens.statusSuccess }]}>
                       {item.going_count || 0} Going
                     </Text>
                   </View>
@@ -283,7 +305,6 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   searchRow: {
     paddingHorizontal: 16,
@@ -293,11 +314,9 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
+    borderRadius: 8,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   searchIcon: {
     marginRight: 8,
@@ -306,7 +325,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#F8FAFC',
   },
   filtersScrollContainer: {
     paddingBottom: 10,
@@ -316,43 +334,39 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#1E293B',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#334155',
-  },
-  filterChipActive: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#6366F1',
   },
   filterText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#94A3B8',
+    fontWeight: '500',
   },
   filterTextActive: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-  },
-  loader: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    fontWeight: '600',
   },
   feed: {
     padding: 16,
     paddingTop: 4,
-    gap: 16,
+    gap: 14,
   },
   section: {
     marginBottom: 20,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 12,
+  },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '800',
-    color: '#F8FAFC',
+    fontWeight: '600',
+    letterSpacing: -0.2,
     marginBottom: 12,
   },
   clubsRow: {
@@ -365,23 +379,19 @@ const styles = StyleSheet.create({
   clubAvatar: {
     width: 52,
     height: 52,
-    borderRadius: 16,
-    backgroundColor: '#312E81',
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#4338CA',
     marginBottom: 6,
   },
   clubAvatarText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#A5B4FC',
+    fontSize: 18,
+    fontWeight: '600',
   },
   clubPillName: {
     fontSize: 11,
-    color: '#CBD5E1',
-    fontWeight: '600',
+    fontWeight: '500',
     textAlign: 'center',
   },
   carouselRow: {
@@ -389,16 +399,13 @@ const styles = StyleSheet.create({
   },
   carouselCard: {
     width: 200,
-    borderRadius: 16,
-    backgroundColor: '#1E293B',
+    borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#334155',
   },
   carouselImage: {
     width: '100%',
     height: 110,
-    backgroundColor: '#0F172A',
   },
   img: {
     width: '100%',
@@ -413,28 +420,24 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   carouselDate: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#818CF8',
+    fontSize: 11,
+    fontWeight: '600',
     textTransform: 'uppercase',
+    fontVariant: ['tabular-nums'],
   },
   carouselTitle: {
     fontSize: 13,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
+    fontWeight: '600',
     marginTop: 2,
   },
   feedCard: {
-    borderRadius: 20,
-    backgroundColor: '#1E293B',
+    borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#334155',
   },
   flyerContainer: {
     width: '100%',
-    height: 180,
-    backgroundColor: '#0F172A',
+    height: 176,
     position: 'relative',
   },
   feedImg: {
@@ -457,18 +460,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
-  },
-  perkIcon: {
-    fontSize: 11,
+    borderRadius: 9999,
   },
   perkLabel: {
     fontSize: 10,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+    fontWeight: '600',
   },
   feedCardBody: {
     padding: 14,
@@ -481,19 +480,18 @@ const styles = StyleSheet.create({
   },
   hostName: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#818CF8',
+    fontWeight: '600',
     flex: 1,
   },
   feedDate: {
     fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   feedTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
+    fontWeight: '600',
+    letterSpacing: -0.2,
     marginBottom: 8,
   },
   feedFooter: {
@@ -502,16 +500,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
   },
   feedLocation: {
     fontSize: 12,
-    color: '#94A3B8',
     flex: 1,
   },
   feedGoing: {
     fontSize: 12,
-    fontWeight: 'bold',
-    color: '#10B981',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
 });

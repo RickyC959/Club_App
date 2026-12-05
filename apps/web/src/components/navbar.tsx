@@ -7,17 +7,14 @@ import { useAuth } from '@/lib/auth-context';
 import { apiClient } from '@/lib/api';
 import {
   Calendar,
-  Sparkles,
-  Users,
   LogOut,
-  Compass,
   Shield,
   ChevronDown,
   Building2,
   Menu,
   X,
-  ExternalLink,
   Settings,
+  Check,
 } from 'lucide-react';
 
 interface Hub {
@@ -80,20 +77,18 @@ export function Navbar() {
   const isStudioPage = pathname?.startsWith('/studio');
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-slate-950/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-hairline bg-surface/95 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand & Campus Hub Selector */}
         <div className="flex items-center gap-4 sm:gap-6">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white font-black text-sm shadow-md group-hover:scale-105 transition-transform">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-accent-primary flex items-center justify-center text-accent-on-primary font-semibold text-sm">
               CH
             </div>
-            <span className="font-extrabold text-lg sm:text-xl tracking-tight text-white">
-              Club<span className="text-indigo-400">Hub</span>
+            <span className="font-semibold text-lg tracking-tight text-ink-primary">
+              Club<span className="text-accent-primary">Hub</span>
             </span>
           </Link>
 
-          {/* Hub Switcher Dropdown */}
           <div className="relative">
             <button
               type="button"
@@ -101,20 +96,20 @@ export function Navbar() {
                 setShowHubMenu(!showHubMenu);
                 setShowUserMenu(false);
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs text-slate-300 hover:text-white transition shadow-sm"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-elevated border border-hairline text-xs text-ink-primary hover:border-accent-primary transition"
               title="Switch Campus Hub"
             >
-              <Building2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <Building2 className="w-3.5 h-3.5 text-accent-primary shrink-0" strokeWidth={1.5} />
               <span className="max-w-[120px] sm:max-w-[160px] truncate font-medium">
                 {selectedHub?.name || 'Boston University'}
               </span>
-              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+              <ChevronDown className="w-3 h-3 text-ink-secondary shrink-0" strokeWidth={1.5} />
             </button>
 
             {showHubMenu && (
-              <div className="absolute left-0 mt-2 w-64 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  Campus & City Hubs
+              <div className="absolute left-0 mt-2 w-64 rounded-xl bg-surface border border-hairline shadow-modal py-1.5 z-50">
+                <div className="px-3 py-1.5 border-b border-hairline text-[11px] font-semibold text-ink-secondary uppercase tracking-wider">
+                  Campus &amp; City Hubs
                 </div>
                 <div className="max-h-60 overflow-y-auto py-1">
                   {hubs.map((hub) => {
@@ -124,17 +119,17 @@ export function Navbar() {
                         key={hub.id}
                         type="button"
                         onClick={() => handleSelectHub(hub)}
-                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-800/80 transition ${
-                          isSelected ? 'text-indigo-400 font-semibold bg-indigo-500/10' : 'text-slate-300'
+                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-elevated transition ${
+                          isSelected ? 'text-accent-primary font-semibold bg-accent-soft' : 'text-ink-primary'
                         }`}
                       >
                         <div className="truncate">
                           <p className="truncate">{hub.name}</p>
-                          <p className="text-[10px] text-slate-500 font-normal">
+                          <p className="text-[10px] text-ink-secondary font-normal">
                             {hub.type === 'university' ? 'Campus Hub' : 'City Hub'}
                           </p>
                         </div>
-                        {isSelected && <span className="text-indigo-400 text-xs">✓</span>}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-accent-primary shrink-0" strokeWidth={1.5} />}
                       </button>
                     );
                   })}
@@ -144,14 +139,13 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-1">
           <Link
             href="/"
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
               pathname === '/'
-                ? 'text-indigo-400 bg-indigo-500/10'
-                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                ? 'text-accent-primary bg-accent-soft font-semibold'
+                : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
             }`}
           >
             Explore
@@ -159,23 +153,23 @@ export function Navbar() {
 
           <Link
             href="/calendar"
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
               pathname?.startsWith('/calendar')
-                ? 'text-indigo-400 bg-indigo-500/10'
-                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                ? 'text-accent-primary bg-accent-soft font-semibold'
+                : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
             }`}
           >
-            <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+            <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
             Calendar
           </Link>
 
           {user && (
             <Link
               href="/dashboard"
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 pathname?.startsWith('/dashboard')
-                  ? 'text-indigo-400 bg-indigo-500/10'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                  ? 'text-accent-primary bg-accent-soft font-semibold'
+                  : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
               }`}
             >
               My Schedule
@@ -185,19 +179,18 @@ export function Navbar() {
           {isOfficer && (
             <Link
               href="/studio"
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
                 isStudioPage
-                  ? 'text-amber-400 bg-amber-500/10'
-                  : 'text-slate-300 hover:text-amber-300 hover:bg-slate-900'
+                  ? 'text-accent-primary bg-accent-soft font-semibold'
+                  : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
               }`}
             >
-              <Shield className="w-3.5 h-3.5 text-amber-400" />
+              <Shield className="w-3.5 h-3.5 text-accent-secondary" strokeWidth={1.5} />
               Officer Studio
             </Link>
           )}
         </nav>
 
-        {/* Right Action Area */}
         <div className="flex items-center gap-2 sm:gap-3">
           {user ? (
             <div className="relative">
@@ -207,40 +200,40 @@ export function Navbar() {
                   setShowUserMenu(!showUserMenu);
                   setShowHubMenu(false);
                 }}
-                className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 hover:border-slate-700 transition"
+                className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-full bg-elevated border border-hairline hover:border-accent-primary transition"
               >
-                <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-[11px] font-bold text-white uppercase shadow-sm">
+                <div className="w-6 h-6 rounded-full bg-accent-primary flex items-center justify-center text-[11px] font-semibold text-accent-on-primary uppercase">
                   {(user.name || user.email || 'U').substring(0, 2)}
                 </div>
-                <span className="text-xs font-medium text-slate-200 hidden sm:inline-block max-w-[100px] truncate">
+                <span className="text-xs font-medium text-ink-primary hidden sm:inline-block max-w-[100px] truncate">
                   {user.name || user.email.split('@')[0]}
                 </span>
-                <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                <ChevronDown className="w-3 h-3 text-ink-secondary shrink-0" strokeWidth={1.5} />
               </button>
 
               {showUserMenu && (
-                <div className="absolute right-0 mt-2 w-56 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-3.5 py-2.5 border-b border-slate-800">
-                    <p className="text-xs font-semibold text-white truncate">{user.name || 'Student'}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                <div className="absolute right-0 mt-2 w-56 rounded-xl bg-surface border border-hairline shadow-modal py-1.5 z-50">
+                  <div className="px-3.5 py-2.5 border-b border-hairline">
+                    <p className="text-xs font-semibold text-ink-primary truncate">{user.name || 'Student'}</p>
+                    <p className="text-[11px] text-ink-secondary truncate">{user.email}</p>
                   </div>
 
                   <div className="py-1">
                     <Link
                       href="/dashboard"
                       onClick={() => setShowUserMenu(false)}
-                      className="w-full text-left px-3.5 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-2"
+                      className="w-full text-left px-3.5 py-2 text-xs text-ink-secondary hover:text-ink-primary hover:bg-elevated flex items-center gap-2"
                     >
-                      <Calendar className="w-3.5 h-3.5 text-indigo-400" />
-                      My Schedule & RSVPs
+                      <Calendar className="w-3.5 h-3.5 text-accent-primary" strokeWidth={1.5} />
+                      My Schedule &amp; RSVPs
                     </Link>
 
                     <Link
                       href="/dashboard?tab=settings"
                       onClick={() => setShowUserMenu(false)}
-                      className="w-full text-left px-3.5 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-2"
+                      className="w-full text-left px-3.5 py-2 text-xs text-ink-secondary hover:text-ink-primary hover:bg-elevated flex items-center gap-2"
                     >
-                      <Settings className="w-3.5 h-3.5 text-slate-400" />
+                      <Settings className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.5} />
                       Account Settings
                     </Link>
 
@@ -248,15 +241,15 @@ export function Navbar() {
                       <Link
                         href={isStudioPage ? '/dashboard' : '/studio'}
                         onClick={() => setShowUserMenu(false)}
-                        className="w-full text-left px-3.5 py-2 text-xs text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 text-xs text-ink-primary hover:bg-elevated flex items-center gap-2"
                       >
-                        <Shield className="w-3.5 h-3.5 text-amber-400" />
+                        <Shield className="w-3.5 h-3.5 text-accent-secondary" strokeWidth={1.5} />
                         {isStudioPage ? 'Switch to Student View' : 'Launch Officer Studio'}
                       </Link>
                     )}
                   </div>
 
-                  <div className="border-t border-slate-800 pt-1">
+                  <div className="border-t border-hairline pt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -264,9 +257,9 @@ export function Navbar() {
                         logout();
                         router.push('/');
                       }}
-                      className="w-full text-left px-3.5 py-2 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 flex items-center gap-2"
+                      className="w-full text-left px-3.5 py-2 text-xs text-status-destructive hover:bg-status-destructive-tint flex items-center gap-2"
                     >
-                      <LogOut className="w-3.5 h-3.5" />
+                      <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Sign Out
                     </button>
                   </div>
@@ -277,45 +270,42 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="text-xs font-semibold px-3.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-slate-900 border border-slate-800 transition"
+                className="text-xs font-medium px-3.5 py-1.5 rounded-lg text-ink-primary hover:bg-elevated border border-hairline transition"
               >
                 Sign In
               </Link>
               <Link
                 href="/login"
-                className="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition hidden sm:inline-flex items-center gap-1.5"
+                className="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-accent-primary hover:bg-accent-hover text-accent-on-primary transition hidden sm:inline-flex items-center gap-1.5"
               >
-                <Sparkles className="w-3 h-3" />
                 Join Campus
               </Link>
             </div>
           )}
 
-          {/* Mobile menu hamburger toggle */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+            className="md:hidden p-2 rounded-lg text-ink-secondary hover:text-ink-primary hover:bg-elevated"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.5} /> : <Menu className="w-5 h-5" strokeWidth={1.5} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-800 bg-slate-950 px-4 py-3 space-y-2">
+        <div className="md:hidden border-b border-hairline bg-surface px-4 py-3 space-y-1">
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+            className="block px-3 py-2 rounded-lg text-sm font-medium text-ink-primary hover:bg-elevated"
           >
-            Explore Events & Clubs
+            Explore Events &amp; Clubs
           </Link>
           <Link
             href="/calendar"
             onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+            className="block px-3 py-2 rounded-lg text-sm font-medium text-ink-primary hover:bg-elevated"
           >
             Campus Calendar
           </Link>
@@ -324,14 +314,14 @@ export function Navbar() {
               <Link
                 href="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+                className="block px-3 py-2 rounded-lg text-sm font-medium text-ink-primary hover:bg-elevated"
               >
-                My Schedule & RSVPs
+                My Schedule &amp; RSVPs
               </Link>
               <Link
                 href="/dashboard?tab=settings"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-900"
+                className="block px-3 py-2 rounded-lg text-sm font-medium text-ink-primary hover:bg-elevated"
               >
                 Account Settings
               </Link>
@@ -341,7 +331,7 @@ export function Navbar() {
             <Link
               href="/studio"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm font-medium text-amber-400 hover:bg-slate-900"
+              className="block px-3 py-2 rounded-lg text-sm font-medium text-ink-primary hover:bg-elevated"
             >
               Officer Studio
             </Link>
@@ -350,7 +340,7 @@ export function Navbar() {
             <Link
               href="/login"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm font-semibold text-indigo-400 hover:bg-slate-900"
+              className="block px-3 py-2 rounded-lg text-sm font-semibold text-accent-primary hover:bg-elevated"
             >
               Sign In / Register
             </Link>

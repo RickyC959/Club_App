@@ -20,14 +20,11 @@ import { useAppTheme } from '../lib/theme-context';
 
 export default function CreateEventScreen() {
   const router = useRouter();
-  const { user, managedClubs } = useAuth();
-  const { scheme, accentColor } = useAppTheme();
-  const primaryColor = accentColor || scheme.primary;
+  const { managedClubs } = useAuth();
+  const { tokens } = useAppTheme();
 
-  // Mode: flyer | paste | manual
   const [inputMode, setInputMode] = useState<'flyer' | 'paste' | 'manual'>('flyer');
 
-  // Form Fields
   const [selectedClubId, setSelectedClubId] = useState<string>('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -44,14 +41,10 @@ export default function CreateEventScreen() {
   const [maxCapacity, setMaxCapacity] = useState('');
   const [isRecurringWeekly, setIsRecurringWeekly] = useState(false);
 
-  // AI & Parsing State
   const [pasteText, setPasteText] = useState('');
   const [isParsing, setIsParsing] = useState(false);
   const [lowConfidenceFields, setLowConfidenceFields] = useState<string[]>([]);
-  const [suggestedCoHosts, setSuggestedCoHosts] = useState<any[]>([]);
-  const [selectedCoHostIds, setSelectedCoHostIds] = useState<string[]>([]);
-
-  // Submitting
+  const [selectedCoHostIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -81,7 +74,6 @@ export default function CreateEventScreen() {
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
         setFlyerUrl(asset.uri);
-        // Call AI Flyer parse with fallback
         parseFlyerData({ flyer_image_url: asset.uri });
       }
     } catch (err) {
@@ -117,15 +109,12 @@ export default function CreateEventScreen() {
         if (data.perks && data.perks.length > 0) {
           setSelectedPerks(Array.from(new Set([...selectedPerks, ...data.perks])));
         }
-        if (data.suggested_cohosts) {
-          setSuggestedCoHosts(data.suggested_cohosts);
-        }
         if (data.low_confidence_fields) {
           setLowConfidenceFields(data.low_confidence_fields);
         }
 
         Alert.alert(
-          'Flyer Parsed by AI!',
+          'Flyer Parsed',
           data.low_confidence_fields && data.low_confidence_fields.length > 0
             ? 'Some fields have amber highlights where confidence was low. Please double-check them.'
             : 'Details extracted successfully.'
@@ -133,15 +122,13 @@ export default function CreateEventScreen() {
       }
     } catch (err) {
       console.error('Failed parsing flyer:', err);
-      Alert.alert('Parse Error', 'AI could not parse flyer. You can fill details manually.');
+      Alert.alert('Parse Error', 'Could not parse flyer. You can fill details manually.');
     } finally {
       setIsParsing(false);
     }
   };
 
-  const isLowConfidence = (fieldName: string) => {
-    return lowConfidenceFields.includes(fieldName);
-  };
+  const isLowConfidence = (fieldName: string) => lowConfidenceFields.includes(fieldName);
 
   const handleSubmit = async () => {
     if (!selectedClubId) {
@@ -196,7 +183,7 @@ export default function CreateEventScreen() {
 
       if (res.data) {
         const createdEvent = Array.isArray(res.data) ? res.data[0] : res.data;
-        Alert.alert('Success!', 'Your event has been published to campus.', [
+        Alert.alert('Success', 'Your event has been published to campus.', [
           {
             text: 'View Event',
             onPress: () => router.replace(`/event/${createdEvent.id}`),
@@ -211,141 +198,164 @@ export default function CreateEventScreen() {
     }
   };
 
+  const inputStyle = {
+    backgroundColor: tokens.bgSurface,
+    borderColor: tokens.borderHairline,
+    color: tokens.textPrimary,
+  };
+
+  const amberStyle = {
+    borderColor: tokens.statusWarning,
+    backgroundColor: tokens.statusWarningTint,
+  };
+
   return (
-    <View style={[styles.container, { backgroundColor: scheme.background }]}>
-      {/* Top Action Header */}
-      <View style={[styles.header, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
+    <View style={[styles.container, { backgroundColor: tokens.bgApp }]}>
+      <View style={[styles.header, { backgroundColor: tokens.bgSurface, borderBottomColor: tokens.borderHairline }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
-          <Text style={[styles.headerBtnTextCancel, { color: scheme.textSecondary }]}>Cancel</Text>
+          <Text style={[styles.headerBtnTextCancel, { color: tokens.textSecondary }]}>Cancel</Text>
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: scheme.text }]}>New Event</Text>
+        <Text style={[styles.headerTitle, { color: tokens.textPrimary }]}>New Event</Text>
         <TouchableOpacity
           onPress={handleSubmit}
           disabled={isSubmitting}
-          style={[styles.headerBtn, styles.headerBtnPublish, { backgroundColor: primaryColor }]}
+          style={[styles.headerBtn, styles.headerBtnPublish, { backgroundColor: tokens.accentPrimary }]}
         >
           {isSubmitting ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={tokens.accentOnPrimary} />
           ) : (
-            <Text style={styles.headerBtnTextPublish}>Publish</Text>
+            <Text style={[styles.headerBtnTextPublish, { color: tokens.accentOnPrimary }]}>Publish</Text>
           )}
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* 3-Path Input Mode Selector */}
-        <View style={styles.modeTabs}>
+        <View style={[styles.modeTabs, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline }]}>
           <TouchableOpacity
-            style={[styles.modeTab, inputMode === 'flyer' && styles.modeTabActive]}
+            style={[styles.modeTab, inputMode === 'flyer' && { backgroundColor: tokens.bgSurface }]}
             onPress={() => setInputMode('flyer')}
           >
             <Ionicons
               name="image-outline"
               size={16}
-              color={inputMode === 'flyer' ? '#818CF8' : '#94A3B8'}
+              color={inputMode === 'flyer' ? tokens.accentPrimary : tokens.textSecondary}
             />
-            <Text style={[styles.modeTabText, inputMode === 'flyer' && styles.modeTabTextActive]}>
+            <Text
+              style={[
+                styles.modeTabText,
+                { color: inputMode === 'flyer' ? tokens.accentPrimary : tokens.textSecondary },
+                inputMode === 'flyer' && styles.modeTabTextActive,
+              ]}
+            >
               AI Flyer
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.modeTab, inputMode === 'paste' && styles.modeTabActive]}
+            style={[styles.modeTab, inputMode === 'paste' && { backgroundColor: tokens.bgSurface }]}
             onPress={() => setInputMode('paste')}
           >
             <Ionicons
               name="clipboard-outline"
               size={16}
-              color={inputMode === 'paste' ? '#818CF8' : '#94A3B8'}
+              color={inputMode === 'paste' ? tokens.accentPrimary : tokens.textSecondary}
             />
-            <Text style={[styles.modeTabText, inputMode === 'paste' && styles.modeTabTextActive]}>
+            <Text
+              style={[
+                styles.modeTabText,
+                { color: inputMode === 'paste' ? tokens.accentPrimary : tokens.textSecondary },
+                inputMode === 'paste' && styles.modeTabTextActive,
+              ]}
+            >
               Paste Text
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.modeTab, inputMode === 'manual' && styles.modeTabActive]}
+            style={[styles.modeTab, inputMode === 'manual' && { backgroundColor: tokens.bgSurface }]}
             onPress={() => setInputMode('manual')}
           >
             <Ionicons
               name="create-outline"
               size={16}
-              color={inputMode === 'manual' ? '#818CF8' : '#94A3B8'}
+              color={inputMode === 'manual' ? tokens.accentPrimary : tokens.textSecondary}
             />
-            <Text style={[styles.modeTabText, inputMode === 'manual' && styles.modeTabTextActive]}>
+            <Text
+              style={[
+                styles.modeTabText,
+                { color: inputMode === 'manual' ? tokens.accentPrimary : tokens.textSecondary },
+                inputMode === 'manual' && styles.modeTabTextActive,
+              ]}
+            >
               Manual
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Path 1: Flyer Upload Box */}
         {inputMode === 'flyer' && (
-          <View style={styles.parserBox}>
+          <View style={[styles.parserBox, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
             {flyerUrl ? (
               <View style={styles.flyerPreviewBox}>
                 <Image source={{ uri: flyerUrl }} style={styles.flyerThumb} />
-                <TouchableOpacity
-                  style={styles.changeFlyerBtn}
-                  onPress={handlePickFlyer}
-                >
-                  <Text style={styles.changeFlyerText}>Choose Different Image</Text>
+                <TouchableOpacity style={styles.changeFlyerBtn} onPress={handlePickFlyer}>
+                  <Text style={[styles.changeFlyerText, { color: tokens.accentPrimary }]}>Choose Different Image</Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <TouchableOpacity
-                style={styles.dropZone}
+                style={[styles.dropZone, { borderColor: tokens.borderHairline, backgroundColor: tokens.bgApp }]}
                 onPress={handlePickFlyer}
                 activeOpacity={0.8}
               >
-                <Ionicons name="cloud-upload-outline" size={36} color="#818CF8" />
-                <Text style={styles.dropZoneTitle}>Select Flyer Image</Text>
-                <Text style={styles.dropZoneSub}>
-                  Gemini AI will extract Title, Time, Location & Co-hosts automatically.
+                <Ionicons name="cloud-upload-outline" size={34} color={tokens.accentPrimary} />
+                <Text style={[styles.dropZoneTitle, { color: tokens.textPrimary }]}>Select Flyer Image</Text>
+                <Text style={[styles.dropZoneSub, { color: tokens.textSecondary }]}>
+                  Automatically extract Title, Time, Location & Co-hosts from your flyer.
                 </Text>
               </TouchableOpacity>
             )}
             {isParsing && (
               <View style={styles.parsingRow}>
-                <ActivityIndicator size="small" color="#818CF8" />
-                <Text style={styles.parsingText}>Analyzing flyer with Gemini 1.5 Flash...</Text>
+                <ActivityIndicator size="small" color={tokens.accentPrimary} />
+                <Text style={[styles.parsingText, { color: tokens.textSecondary }]}>Analyzing flyer...</Text>
               </View>
             )}
           </View>
         )}
 
-        {/* Path 2: Paste Raw Text */}
         {inputMode === 'paste' && (
-          <View style={styles.parserBox}>
+          <View style={[styles.parserBox, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
             <TextInput
-              style={styles.pasteTextInput}
-              placeholder="Paste Instagram caption, Discord announcement, or flyer text here..."
-              placeholderTextColor="#64748B"
+              style={[
+                styles.pasteTextInput,
+                { backgroundColor: tokens.bgApp, borderColor: tokens.borderHairline, color: tokens.textPrimary },
+              ]}
+              placeholder="Paste caption, announcement, or flyer text here..."
+              placeholderTextColor={tokens.textMuted}
               multiline
               numberOfLines={4}
               value={pasteText}
               onChangeText={setPasteText}
             />
             <TouchableOpacity
-              style={styles.parseBtn}
+              style={[styles.parseBtn, { backgroundColor: tokens.accentPrimary }]}
               onPress={handleParseText}
               disabled={isParsing}
             >
               {isParsing ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={tokens.accentOnPrimary} />
               ) : (
                 <>
-                  <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-                  <Text style={styles.parseBtnText}>Parse with Gemini AI</Text>
+                  <Ionicons name="sparkles-outline" size={16} color={tokens.accentOnPrimary} />
+                  <Text style={[styles.parseBtnText, { color: tokens.accentOnPrimary }]}>Extract Event Details</Text>
                 </>
               )}
             </TouchableOpacity>
           </View>
         )}
 
-        {/* FORM INPUTS */}
         <View style={styles.formSection}>
-          {/* Host Club Picker */}
-          <Text style={styles.label}>Host Club *</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Host Club *</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
             {managedClubs && managedClubs.length > 0 ? (
               managedClubs.map((club) => {
@@ -353,13 +363,20 @@ export default function CreateEventScreen() {
                 return (
                   <TouchableOpacity
                     key={club.id}
-                    style={[styles.clubSelectChip, isSelected && styles.clubSelectChipActive]}
+                    style={[
+                      styles.clubSelectChip,
+                      {
+                        backgroundColor: isSelected ? tokens.accentPrimary : tokens.bgSurface,
+                        borderColor: isSelected ? tokens.accentPrimary : tokens.borderHairline,
+                      },
+                    ]}
                     onPress={() => setSelectedClubId(club.id)}
                   >
                     <Text
                       style={[
                         styles.clubSelectChipText,
-                        isSelected && styles.clubSelectChipTextActive,
+                        { color: isSelected ? tokens.accentOnPrimary : tokens.textSecondary },
+                        isSelected && { fontWeight: '600' },
                       ]}
                     >
                       {club.name}
@@ -368,107 +385,102 @@ export default function CreateEventScreen() {
                 );
               })
             ) : (
-              <Text style={styles.noClubText}>
+              <Text style={[styles.noClubText, { color: tokens.statusDestructive }]}>
                 You must be an officer of at least one club to publish.
               </Text>
             )}
           </ScrollView>
 
-          {/* Event Title */}
-          <Text style={styles.label}>Event Title *</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Event Title *</Text>
           <TextInput
-            style={[
-              styles.input,
-              isLowConfidence('title') && styles.inputAmber,
-            ]}
+            style={[styles.input, inputStyle, isLowConfidence('title') && amberStyle]}
             placeholder="e.g., Boba Social & Tech Talk"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={tokens.textMuted}
             value={title}
             onChangeText={setTitle}
           />
 
-          {/* Description */}
-          <Text style={styles.label}>Description</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Description</Text>
           <TextInput
-            style={[styles.input, styles.textArea]}
+            style={[styles.input, styles.textArea, inputStyle]}
             placeholder="Tell students what to expect, who can attend, schedule..."
-            placeholderTextColor="#64748B"
+            placeholderTextColor={tokens.textMuted}
             multiline
             numberOfLines={3}
             value={description}
             onChangeText={setDescription}
           />
 
-          {/* Location */}
-          <Text style={styles.label}>Location Name *</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Location Name *</Text>
           <TextInput
-            style={[
-              styles.input,
-              isLowConfidence('location_raw') && styles.inputAmber,
-            ]}
+            style={[styles.input, inputStyle, isLowConfidence('location_raw') && amberStyle]}
             placeholder="e.g., GSU Ballroom / Photonics 206"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={tokens.textMuted}
             value={locationName}
             onChangeText={setLocationName}
           />
 
-          <Text style={styles.label}>Address / Room Details (Optional)</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Address / Room Details (Optional)</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, inputStyle]}
             placeholder="e.g., 775 Commonwealth Ave"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={tokens.textMuted}
             value={locationAddress}
             onChangeText={setLocationAddress}
           />
 
-          {/* Date & Time */}
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Starts At (YYYY-MM-DDTHH:MM) *</Text>
+              <Text style={[styles.label, { color: tokens.textSecondary }]}>Starts At *</Text>
               <TextInput
-                style={[
-                  styles.input,
-                  isLowConfidence('start_time_iso') && styles.inputAmber,
-                ]}
+                style={[styles.input, inputStyle, isLowConfidence('start_time_iso') && amberStyle]}
                 value={startTime}
                 onChangeText={setStartTime}
                 placeholder="2026-10-24T18:00"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={tokens.textMuted}
               />
             </View>
             <View style={{ width: 12 }} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Ends At *</Text>
+              <Text style={[styles.label, { color: tokens.textSecondary }]}>Ends At *</Text>
               <TextInput
-                style={[
-                  styles.input,
-                  isLowConfidence('end_time_iso') && styles.inputAmber,
-                ]}
+                style={[styles.input, inputStyle, isLowConfidence('end_time_iso') && amberStyle]}
                 value={endTime}
                 onChangeText={setEndTime}
                 placeholder="2026-10-24T20:00"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={tokens.textMuted}
               />
             </View>
           </View>
 
-          {/* Perks */}
-          <Text style={styles.label}>Perks & Freebies</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Perks & Freebies</Text>
           <View style={styles.perksRow}>
             {availablePerks.map((perk) => {
               const active = selectedPerks.includes(perk);
               return (
                 <TouchableOpacity
                   key={perk}
-                  style={[styles.perkChip, active && styles.perkChipActive]}
+                  style={[
+                    styles.perkChip,
+                    {
+                      backgroundColor: active ? tokens.accentSoftTint : tokens.bgSurface,
+                      borderColor: active ? tokens.accentPrimary : tokens.borderHairline,
+                    },
+                  ]}
                   onPress={() => togglePerk(perk)}
                 >
                   <Ionicons
                     name={active ? 'checkmark-circle' : 'add-circle-outline'}
                     size={14}
-                    color={active ? '#FBBF24' : '#94A3B8'}
+                    color={active ? tokens.accentPrimary : tokens.textSecondary}
                   />
-                  <Text style={[styles.perkChipText, active && styles.perkChipTextActive]}>
+                  <Text
+                    style={[
+                      styles.perkChipText,
+                      { color: active ? tokens.accentPrimary : tokens.textSecondary },
+                      active && { fontWeight: '600' },
+                    ]}
+                  >
                     {perk}
                   </Text>
                 </TouchableOpacity>
@@ -476,28 +488,26 @@ export default function CreateEventScreen() {
             })}
           </View>
 
-          {/* Max Capacity */}
-          <Text style={styles.label}>Max Capacity (Leave blank for unlimited)</Text>
+          <Text style={[styles.label, { color: tokens.textSecondary }]}>Max Capacity (Leave blank for unlimited)</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, inputStyle]}
             placeholder="e.g., 60 (triggers waitlist when full)"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={tokens.textMuted}
             keyboardType="numeric"
             value={maxCapacity}
             onChangeText={setMaxCapacity}
           />
 
-          {/* Weekly Recurrence Toggle */}
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.switchLabel}>Weekly Recurrence</Text>
-              <Text style={styles.switchSub}>
+          <View style={[styles.switchRow, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={[styles.switchLabel, { color: tokens.textPrimary }]}>Weekly Recurrence</Text>
+              <Text style={[styles.switchSub, { color: tokens.textSecondary }]}>
                 Automatically generates 4 weekly occurrences on the same day/time
               </Text>
             </View>
             <Switch
-              trackColor={{ false: '#334155', true: '#818CF8' }}
-              thumbColor={isRecurringWeekly ? '#FFFFFF' : '#94A3B8'}
+              trackColor={{ false: tokens.borderHairline, true: tokens.accentPrimary }}
+              thumbColor={isRecurringWeekly ? tokens.accentOnPrimary : tokens.textSecondary}
               value={isRecurringWeekly}
               onValueChange={setIsRecurringWeekly}
             />
@@ -511,7 +521,6 @@ export default function CreateEventScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   header: {
     flexDirection: 'row',
@@ -520,29 +529,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
   headerBtn: {
     paddingVertical: 6,
     paddingHorizontal: 8,
   },
   headerBtnPublish: {
-    backgroundColor: '#6366F1',
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
   },
   headerBtnTextCancel: {
-    color: '#94A3B8',
     fontSize: 14,
   },
   headerBtnTextPublish: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -552,9 +556,9 @@ const styles = StyleSheet.create({
   },
   modeTabs: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
-    padding: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 3,
     marginBottom: 16,
   },
   modeTab: {
@@ -562,47 +566,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 9,
+    borderRadius: 6,
     gap: 6,
-  },
-  modeTabActive: {
-    backgroundColor: '#312E81',
   },
   modeTabText: {
     fontSize: 13,
-    color: '#94A3B8',
     fontWeight: '500',
   },
   modeTabTextActive: {
-    color: '#F8FAFC',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   parserBox: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 14,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   dropZone: {
-    borderWidth: 2,
-    borderColor: '#4338CA',
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 24,
     alignItems: 'center',
   },
   dropZoneTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#F8FAFC',
     marginTop: 8,
   },
   dropZoneSub: {
     fontSize: 12,
-    color: '#94A3B8',
     textAlign: 'center',
     marginTop: 4,
   },
@@ -618,7 +612,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   changeFlyerText: {
-    color: '#818CF8',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -630,31 +623,25 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   parsingText: {
-    color: '#A5B4FC',
     fontSize: 12,
   },
   pasteTextInput: {
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 12,
-    color: '#F8FAFC',
     fontSize: 13,
     minHeight: 80,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   parseBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#6366F1',
     borderRadius: 8,
     paddingVertical: 10,
     marginTop: 10,
     gap: 6,
   },
   parseBtnText: {
-    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -662,24 +649,16 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '500',
     marginBottom: 4,
   },
   input: {
-    backgroundColor: '#1E293B',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#334155',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#F8FAFC',
     fontSize: 14,
-  },
-  inputAmber: {
-    borderColor: '#F59E0B',
-    backgroundColor: 'rgba(245, 158, 11, 0.08)',
   },
   textArea: {
     minHeight: 70,
@@ -690,28 +669,16 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   clubSelectChip: {
-    backgroundColor: '#1E293B',
-    borderRadius: 20,
+    borderRadius: 9999,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: '#334155',
-  },
-  clubSelectChipActive: {
-    backgroundColor: '#4338CA',
-    borderColor: '#6366F1',
   },
   clubSelectChipText: {
-    color: '#94A3B8',
     fontSize: 13,
   },
-  clubSelectChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
   noClubText: {
-    color: '#EF4444',
     fontSize: 13,
   },
   row: {
@@ -725,44 +692,29 @@ const styles = StyleSheet.create({
   perkChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
-    borderRadius: 8,
+    borderRadius: 9999,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: '#334155',
     gap: 4,
-  },
-  perkChipActive: {
-    borderColor: '#FBBF24',
-    backgroundColor: 'rgba(251, 191, 36, 0.1)',
   },
   perkChipText: {
     fontSize: 12,
-    color: '#94A3B8',
-  },
-  perkChipTextActive: {
-    color: '#FBBF24',
-    fontWeight: '600',
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
     borderRadius: 12,
     padding: 14,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   switchLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#F8FAFC',
   },
   switchSub: {
     fontSize: 12,
-    color: '#94A3B8',
     marginTop: 2,
   },
 });

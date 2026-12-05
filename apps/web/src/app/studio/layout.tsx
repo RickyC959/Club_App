@@ -34,8 +34,8 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-app flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -69,26 +69,26 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+    <div className="min-h-screen bg-app text-ink-primary flex">
       {/* 240px Persistent Officer Studio Sidebar */}
-      <aside className="w-60 border-r border-slate-800 bg-slate-900/60 flex flex-col justify-between shrink-0 h-screen sticky top-0">
+      <aside className="w-60 border-r border-hairline bg-surface flex flex-col justify-between shrink-0 h-screen sticky top-0">
         <div>
           {/* Logo & Platform Switcher */}
-          <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
-            <Link href="/" className="font-extrabold text-base tracking-tight flex items-center gap-1.5">
-              <span className="text-indigo-400">ClubHub</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">STUDIO</span>
+          <div className="p-4 border-b border-hairline flex items-center justify-between">
+            <Link href="/" className="font-semibold text-base tracking-[-0.02em] flex items-center gap-1.5">
+              <span className="text-accent-primary">ClubHub</span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent-soft text-accent-primary border border-hairline">STUDIO</span>
             </Link>
           </div>
 
           {/* Club Switcher Dropdown */}
-          <div className="p-3 border-b border-slate-800/80">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 px-1">Active Club</label>
+          <div className="p-3 border-b border-hairline">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-secondary mb-1 px-1">Active Club</label>
             <div className="relative">
               <select
                 value={activeSlug}
                 onChange={(e) => router.push(`/studio/${e.target.value}/events`)}
-                className="w-full appearance-none pl-3 pr-8 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white border border-slate-700 outline-none focus:border-indigo-500 cursor-pointer"
+                className="w-full appearance-none pl-3 pr-8 py-2 rounded-lg bg-elevated text-xs font-semibold text-ink-primary border border-hairline outline-none focus:border-accent-primary cursor-pointer"
               >
                 {managedClubs.map((club) => (
                   <option key={club.id} value={club.slug}>
@@ -99,7 +99,7 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
                   <option value="bu-hackers">BU Open Source & Hackers</option>
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-ink-muted absolute right-2.5 top-2 pointer-events-none" strokeWidth={1.5} />
             </div>
           </div>
 
@@ -107,9 +107,9 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
           <div className="p-3">
             <Link
               href={`/studio/${activeSlug}/events/new`}
-              className="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold text-white text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition"
+              className="w-full py-2 px-3 rounded-lg bg-accent-primary hover:bg-accent-hover font-semibold text-accent-on-primary text-xs flex items-center justify-center gap-2 transition"
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle className="w-4 h-4" strokeWidth={1.5} />
               <span>+ New Event</span>
             </Link>
           </div>
@@ -124,16 +124,16 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
                   href={item.href}
                   className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
                     item.active
-                      ? 'bg-slate-800 text-white font-semibold'
-                      : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                      ? 'bg-accent-soft text-accent-primary font-semibold'
+                      : 'text-ink-secondary hover:bg-elevated hover:text-ink-primary'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4" strokeWidth={1.5} />
                     <span>{item.name}</span>
                   </div>
                   {item.badge !== undefined && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 font-bold text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded-full bg-status-warning text-accent-on-primary font-semibold text-[10px] tabular-nums">
                       {item.badge}
                     </span>
                   )}
@@ -144,36 +144,36 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
         </div>
 
         {/* User Info & Footer */}
-        <div className="p-3 border-t border-slate-800/80 space-y-2">
+        <div className="p-3 border-t border-hairline space-y-2">
           {currentClub && (
             <Link
               href={`/c/${currentClub.slug}`}
               target="_blank"
-              className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-indigo-400 px-2 py-1 transition"
+              className="flex items-center gap-1.5 text-[11px] text-ink-secondary hover:text-accent-primary px-2 py-1 transition"
             >
               <span>View Public Page</span>
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
             </Link>
           )}
 
-          <div className="flex items-center justify-between p-2 rounded-lg bg-slate-800/40 border border-slate-800/60">
+          <div className="flex items-center justify-between p-2 rounded-lg bg-elevated border border-hairline">
             <div className="min-w-0 pr-2">
-              <p className="text-xs font-semibold text-white truncate">{user.name}</p>
-              <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
+              <p className="text-xs font-semibold text-ink-primary truncate">{user.name}</p>
+              <p className="text-[10px] text-ink-secondary truncate">{user.email}</p>
             </div>
             <button
               onClick={logout}
               title="Sign Out"
-              className="p-1.5 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+              className="p-1.5 rounded text-ink-secondary hover:text-status-destructive hover:bg-surface transition"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main Studio Viewport */}
-      <main className="flex-1 min-w-0 overflow-y-auto h-screen bg-slate-950">
+      <main className="flex-1 min-w-0 overflow-y-auto h-screen bg-app">
         {children}
       </main>
     </div>

@@ -13,10 +13,13 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../lib/auth-context';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function AuthScreen() {
   const router = useRouter();
   const { login } = useAuth();
+  const { tokens } = useAppTheme();
+
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [eduEmail, setEduEmail] = useState('');
@@ -57,28 +60,40 @@ export default function AuthScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: tokens.bgApp }]}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>✨ Welcome to ClubHub</Text>
+          <View style={[styles.badge, { backgroundColor: tokens.accentSoftTint, borderColor: tokens.borderHairline }]}>
+            <Ionicons name="compass-outline" size={14} color={tokens.accentPrimary} />
+            <Text style={[styles.badgeText, { color: tokens.accentPrimary }]}>Welcome to ClubHub</Text>
           </View>
-          <Text style={styles.title}>Never Miss Campus Life Again</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: tokens.textPrimary }]}>Never Miss Campus Life Again</Text>
+          <Text style={[styles.subtitle, { color: tokens.textSecondary }]}>
             One calendar for club discovery, collaborative events, and digital RSVP passes.
           </Text>
         </View>
 
-        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+        {errorMsg ? (
+          <View style={[styles.errorBox, { backgroundColor: tokens.statusDestructiveTint, borderColor: tokens.statusDestructive }]}>
+            <Text style={[styles.errorText, { color: tokens.statusDestructive }]}>{errorMsg}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Personal or Primary Email</Text>
+            <Text style={[styles.label, { color: tokens.textSecondary }]}>Personal or Primary Email</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: tokens.bgSurface,
+                  borderColor: tokens.borderHairline,
+                  color: tokens.textPrimary,
+                },
+              ]}
               placeholder="alex@gmail.com"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={tokens.textMuted}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -87,11 +102,18 @@ export default function AuthScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>University (.edu) Email (Optional)</Text>
+            <Text style={[styles.label, { color: tokens.textSecondary }]}>University (.edu) Email (Optional)</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: tokens.bgSurface,
+                  borderColor: tokens.borderHairline,
+                  color: tokens.textPrimary,
+                },
+              ]}
               placeholder="alex@bu.edu (Auto-connects Hub)"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={tokens.textMuted}
               value={eduEmail}
               onChangeText={setEduEmail}
               keyboardType="email-address"
@@ -100,17 +122,23 @@ export default function AuthScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Your Name</Text>
+            <Text style={[styles.label, { color: tokens.textSecondary }]}>Your Name</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: tokens.bgSurface,
+                  borderColor: tokens.borderHairline,
+                  color: tokens.textPrimary,
+                },
+              ]}
               placeholder="Alex Rivera"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={tokens.textMuted}
               value={name}
               onChangeText={setName}
             />
           </View>
 
-          {/* Age Gate & Legal Certification */}
           <TouchableOpacity
             style={styles.ageGateRow}
             activeOpacity={0.8}
@@ -119,44 +147,59 @@ export default function AuthScreen() {
               if (!ageConfirmed) setErrorMsg('');
             }}
           >
-            <View style={[styles.checkbox, ageConfirmed && styles.checkboxChecked]}>
-              {ageConfirmed && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+            <View
+              style={[
+                styles.checkbox,
+                { borderColor: tokens.borderHairline, backgroundColor: tokens.bgSurface },
+                ageConfirmed && { backgroundColor: tokens.accentPrimary, borderColor: tokens.accentPrimary },
+              ]}
+            >
+              {ageConfirmed && <Ionicons name="checkmark" size={14} color={tokens.accentOnPrimary} />}
             </View>
-            <Text style={styles.ageGateText}>
+            <Text style={[styles.ageGateText, { color: tokens.textSecondary }]}>
               I certify that I am at least 13 years of age and agree to the ClubHub Terms & Privacy Policy.
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.primaryButton, loading && styles.buttonDisabled]}
+            style={[
+              styles.primaryButton,
+              { backgroundColor: tokens.accentPrimary },
+              loading && styles.buttonDisabled,
+            ]}
             onPress={handleSignIn}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={tokens.accentOnPrimary} />
             ) : (
-              <Text style={styles.primaryButtonText}>Continue</Text>
+              <Text style={[styles.primaryButtonText, { color: tokens.accentOnPrimary }]}>Continue</Text>
             )}
           </TouchableOpacity>
         </View>
 
-        {/* Quick Demo Personas */}
-        <View style={styles.demoSection}>
-          <Text style={styles.demoTitle}>Quick Demo Logins:</Text>
+        <View style={[styles.demoSection, { borderTopColor: tokens.borderHairline }]}>
+          <Text style={[styles.demoTitle, { color: tokens.textSecondary }]}>Quick Demo Logins</Text>
           <TouchableOpacity
-            style={styles.demoCard}
+            style={[styles.demoCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
             onPress={() => handleQuickDemo('officer@bu.edu', 'Sarah Chen', 'officer@bu.edu')}
           >
-            <Text style={styles.demoCardText}>🎓 Sarah Chen (Club Officer / E-Board)</Text>
-            <Text style={styles.demoEmail}>officer@bu.edu</Text>
+            <View style={styles.demoCardLeft}>
+              <Ionicons name="school-outline" size={16} color={tokens.accentPrimary} />
+              <Text style={[styles.demoCardText, { color: tokens.textPrimary }]}>Sarah Chen (Club Officer)</Text>
+            </View>
+            <Text style={[styles.demoEmail, { color: tokens.accentPrimary }]}>officer@bu.edu</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.demoCard}
+            style={[styles.demoCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
             onPress={() => handleQuickDemo('student@bu.edu', 'Alex Rivera', 'student@bu.edu')}
           >
-            <Text style={styles.demoCardText}>🎒 Alex Rivera (Student Member)</Text>
-            <Text style={styles.demoEmail}>student@bu.edu</Text>
+            <View style={styles.demoCardLeft}>
+              <Ionicons name="person-outline" size={16} color={tokens.accentPrimary} />
+              <Text style={[styles.demoCardText, { color: tokens.textPrimary }]}>Alex Rivera (Student Member)</Text>
+            </View>
+            <Text style={[styles.demoEmail, { color: tokens.accentPrimary }]}>student@bu.edu</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -167,7 +210,6 @@ export default function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   scroll: {
     padding: 24,
@@ -176,46 +218,45 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 28,
     marginTop: 20,
   },
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.3)',
     marginBottom: 16,
   },
   badgeText: {
-    color: '#818CF8',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   title: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#F8FAFC',
+    fontSize: 26,
+    fontWeight: '600',
     textAlign: 'center',
     marginBottom: 8,
     letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 14,
-    color: '#94A3B8',
     textAlign: 'center',
-    lineHeight: 20,
-    paddingHorizontal: 16,
+    lineHeight: 21,
+    paddingHorizontal: 12,
+  },
+  errorBox: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 16,
   },
   errorText: {
-    color: '#F43F5E',
     fontSize: 13,
-    marginBottom: 16,
     textAlign: 'center',
-    backgroundColor: 'rgba(244, 63, 94, 0.1)',
-    padding: 10,
-    borderRadius: 8,
   },
   form: {
     gap: 16,
@@ -225,71 +266,59 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#CBD5E1',
+    fontWeight: '500',
   },
   input: {
-    backgroundColor: '#1E293B',
     borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     fontSize: 15,
   },
   primaryButton: {
-    backgroundColor: '#4F46E5',
-    borderRadius: 12,
-    paddingVertical: 15,
+    borderRadius: 8,
+    paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 10,
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    marginTop: 8,
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
   demoSection: {
-    marginTop: 36,
+    marginTop: 32,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
     paddingTop: 20,
     gap: 10,
   },
   demoTitle: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#64748B',
+    fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   demoCard: {
-    backgroundColor: '#1E293B',
     borderWidth: 1,
-    borderColor: '#334155',
     borderRadius: 10,
     padding: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  demoCardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   demoCardText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#E2E8F0',
+    fontWeight: '500',
   },
   demoEmail: {
     fontSize: 11,
-    color: '#818CF8',
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   ageGateRow: {
@@ -303,20 +332,13 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#475569',
-    backgroundColor: '#1E293B',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
-  },
   ageGateText: {
     fontSize: 12,
-    color: '#94A3B8',
     flex: 1,
-    lineHeight: 16,
+    lineHeight: 17,
   },
 });

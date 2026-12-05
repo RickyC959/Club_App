@@ -16,14 +16,12 @@ import { useAppTheme } from '../lib/theme-context';
 
 export default function QRScannerScreen() {
   const router = useRouter();
-  const { scheme, accentColor } = useAppTheme();
-  const primaryColor = accentColor || scheme.primary;
+  const { tokens } = useAppTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  // Manual code input for simulator / fallback
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualCode, setManualCode] = useState('');
 
@@ -38,7 +36,6 @@ export default function QRScannerScreen() {
     setStatusMessage('Processing QR code...');
 
     try {
-      // 1. Check for QR Login: clubhub://qr-login/{session_token}
       if (rawQr.includes('qr-login')) {
         const parts = rawQr.split('/');
         const sessionToken = parts[parts.length - 1];
@@ -48,9 +45,9 @@ export default function QRScannerScreen() {
         });
 
         if (res.data) {
-          setStatusMessage('Login Approved! Check your browser.');
+          setStatusMessage('Login Approved. Check your browser.');
           Alert.alert(
-            'Web Studio Approved! 🎉',
+            'Web Studio Approved',
             'You are now signed into ClubHub Web Studio on your desktop.',
             [{ text: 'Done', onPress: () => router.back() }]
           );
@@ -58,7 +55,6 @@ export default function QRScannerScreen() {
         }
       }
 
-      // 2. Check for Event Check-In: clubhub://event/{id}/checkin or /events/{id}
       if (rawQr.includes('checkin') || rawQr.includes('/events/') || rawQr.includes('/e/')) {
         let eventId = '';
         if (rawQr.includes('/checkin')) {
@@ -76,9 +72,9 @@ export default function QRScannerScreen() {
           });
 
           if (res.data) {
-            setStatusMessage('Checked in successfully!');
+            setStatusMessage('Checked in successfully.');
             Alert.alert(
-              'Checked In! 🎟️',
+              'Checked In',
               'Your attendance has been recorded for this event.',
               [
                 {
@@ -92,7 +88,6 @@ export default function QRScannerScreen() {
         }
       }
 
-      // If unrecognized format
       Alert.alert(
         'Unrecognized QR Code',
         `Scanned payload:\n${rawQr}\n\nThis QR code does not belong to ClubHub.`,
@@ -130,30 +125,30 @@ export default function QRScannerScreen() {
 
   if (!permission) {
     return (
-      <View style={[styles.centered, { backgroundColor: scheme.background }]}>
-        <ActivityIndicator size="large" color={primaryColor} />
-        <Text style={[styles.loadingText, { color: scheme.textSecondary }]}>Checking camera access...</Text>
+      <View style={[styles.centered, { backgroundColor: tokens.bgApp }]}>
+        <ActivityIndicator size="large" color={tokens.accentPrimary} />
+        <Text style={[styles.loadingText, { color: tokens.textSecondary }]}>Checking camera access...</Text>
       </View>
     );
   }
 
   if (!permission.granted) {
     return (
-      <View style={[styles.permissionContainer, { backgroundColor: scheme.background }]}>
-        <Ionicons name="camera-outline" size={64} color={primaryColor} />
-        <Text style={[styles.permissionTitle, { color: scheme.text }]}>Camera Permission Required</Text>
-        <Text style={[styles.permissionSub, { color: scheme.textSecondary }]}>
+      <View style={[styles.permissionContainer, { backgroundColor: tokens.bgApp }]}>
+        <Ionicons name="camera-outline" size={64} color={tokens.accentPrimary} />
+        <Text style={[styles.permissionTitle, { color: tokens.textPrimary }]}>Camera Permission Required</Text>
+        <Text style={[styles.permissionSub, { color: tokens.textSecondary }]}>
           ClubHub uses the camera to scan event door check-ins and log in to Web Studio instantly.
         </Text>
-        <TouchableOpacity style={[styles.grantBtn, { backgroundColor: primaryColor }]} onPress={requestPermission}>
-          <Text style={styles.grantBtnText}>Grant Camera Permission</Text>
+        <TouchableOpacity style={[styles.grantBtn, { backgroundColor: tokens.accentPrimary }]} onPress={requestPermission}>
+          <Text style={[styles.grantBtnText, { color: tokens.accentOnPrimary }]}>Grant Camera Permission</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.manualBtn}
           onPress={() => setShowManualInput(!showManualInput)}
         >
-          <Text style={styles.manualBtnText}>
+          <Text style={[styles.manualBtnText, { color: tokens.accentPrimary }]}>
             {showManualInput ? 'Hide Manual Input' : 'Enter QR Code Manually'}
           </Text>
         </TouchableOpacity>
@@ -161,17 +156,20 @@ export default function QRScannerScreen() {
         {showManualInput && (
           <View style={styles.manualBox}>
             <TextInput
-              style={styles.manualInput}
+              style={[
+                styles.manualInput,
+                { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline, color: tokens.textPrimary },
+              ]}
               placeholder="e.g. clubhub://qr-login/..."
-              placeholderTextColor="#64748B"
+              placeholderTextColor={tokens.textMuted}
               value={manualCode}
               onChangeText={setManualCode}
             />
             <TouchableOpacity
-              style={styles.submitManualBtn}
+              style={[styles.submitManualBtn, { backgroundColor: tokens.accentPrimary }]}
               onPress={() => processQRCode(manualCode.trim())}
             >
-              <Text style={styles.submitManualBtnText}>Submit Code</Text>
+              <Text style={[styles.submitManualBtnText, { color: tokens.accentOnPrimary }]}>Submit Code</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -189,9 +187,7 @@ export default function QRScannerScreen() {
         onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
       />
 
-      {/* Viewfinder Overlay */}
       <View style={styles.overlay}>
-        {/* Top Header */}
         <View style={styles.scannerHeader}>
           <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
             <Ionicons name="close" size={24} color="#FFFFFF" />
@@ -205,57 +201,57 @@ export default function QRScannerScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Viewfinder Target Box */}
         <View style={styles.viewfinderContainer}>
           <View style={styles.viewfinderBox}>
-            <View style={[styles.corner, styles.cornerTL]} />
-            <View style={[styles.corner, styles.cornerTR]} />
-            <View style={[styles.corner, styles.cornerBL]} />
-            <View style={[styles.corner, styles.cornerBR]} />
+            <View style={[styles.corner, styles.cornerTL, { borderColor: tokens.accentPrimary }]} />
+            <View style={[styles.corner, styles.cornerTR, { borderColor: tokens.accentPrimary }]} />
+            <View style={[styles.corner, styles.cornerBL, { borderColor: tokens.accentPrimary }]} />
+            <View style={[styles.corner, styles.cornerBR, { borderColor: tokens.accentPrimary }]} />
 
             {isProcessing && (
               <View style={styles.processingIndicator}>
-                <ActivityIndicator size="large" color="#818CF8" />
+                <ActivityIndicator size="large" color={tokens.accentPrimary} />
               </View>
             )}
           </View>
           <Text style={styles.helperText}>
             Align QR code within the frame to check in or sign in to Web Studio
           </Text>
-          {statusMessage && <Text style={styles.statusText}>{statusMessage}</Text>}
+          {statusMessage && <Text style={[styles.statusText, { color: tokens.accentPrimary }]}>{statusMessage}</Text>}
         </View>
 
-        {/* Manual entry drawer if toggled */}
         {showManualInput && (
-          <View style={styles.bottomManualBox}>
+          <View style={[styles.bottomManualBox, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
             <TextInput
-              style={styles.manualInput}
+              style={[
+                styles.manualInput,
+                { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline, color: tokens.textPrimary },
+              ]}
               placeholder="Enter QR payload or token..."
-              placeholderTextColor="#64748B"
+              placeholderTextColor={tokens.textMuted}
               value={manualCode}
               onChangeText={setManualCode}
             />
             <TouchableOpacity
-              style={styles.submitManualBtn}
+              style={[styles.submitManualBtn, { backgroundColor: tokens.accentPrimary }]}
               onPress={() => processQRCode(manualCode.trim())}
             >
-              <Text style={styles.submitManualBtnText}>Test QR</Text>
+              <Text style={[styles.submitManualBtnText, { color: tokens.accentOnPrimary }]}>Test QR</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {/* Rescan Button if scanned */}
         {scanned && !isProcessing && (
           <View style={styles.rescanContainer}>
             <TouchableOpacity
-              style={styles.rescanBtn}
+              style={[styles.rescanBtn, { backgroundColor: tokens.accentPrimary }]}
               onPress={() => {
                 setScanned(false);
                 setStatusMessage(null);
               }}
             >
-              <Ionicons name="refresh" size={18} color="#FFFFFF" />
-              <Text style={styles.rescanText}>Scan Another Code</Text>
+              <Ionicons name="refresh" size={18} color={tokens.accentOnPrimary} />
+              <Text style={[styles.rescanText, { color: tokens.accentOnPrimary }]}>Scan Another Code</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -271,46 +267,39 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    backgroundColor: '#0F172A',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   loadingText: {
-    color: '#94A3B8',
     fontSize: 14,
     marginTop: 12,
   },
   permissionContainer: {
     flex: 1,
-    backgroundColor: '#0F172A',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 30,
   },
   permissionTitle: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
     marginTop: 16,
     textAlign: 'center',
   },
   permissionSub: {
     fontSize: 14,
-    color: '#94A3B8',
     textAlign: 'center',
     marginTop: 8,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   grantBtn: {
-    backgroundColor: '#6366F1',
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
+    borderRadius: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
     marginTop: 24,
   },
   grantBtnText: {
-    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -319,8 +308,8 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   manualBtnText: {
-    color: '#818CF8',
     fontSize: 14,
+    fontWeight: '500',
   },
   manualBox: {
     width: '100%',
@@ -328,26 +317,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   manualInput: {
-    backgroundColor: '#1E293B',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 12,
-    color: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#334155',
   },
   submitManualBtn: {
-    backgroundColor: '#6366F1',
-    borderRadius: 10,
+    borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   submitManualBtnText: {
-    color: '#FFFFFF',
     fontWeight: '600',
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'space-between',
     paddingVertical: 50,
   },
@@ -360,7 +344,7 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 9999,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -368,7 +352,7 @@ const styles = StyleSheet.create({
   headerIconBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 9999,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -376,7 +360,7 @@ const styles = StyleSheet.create({
   scannerTitle: {
     color: '#FFFFFF',
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   viewfinderContainer: {
     alignItems: 'center',
@@ -384,7 +368,7 @@ const styles = StyleSheet.create({
   viewfinderBox: {
     width: 250,
     height: 250,
-    borderRadius: 16,
+    borderRadius: 12,
     position: 'relative',
     justifyContent: 'center',
     alignItems: 'center',
@@ -393,61 +377,59 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 30,
     height: 30,
-    borderColor: '#818CF8',
   },
   cornerTL: {
     top: 0,
     left: 0,
-    borderTopWidth: 4,
-    borderLeftWidth: 4,
-    borderTopLeftRadius: 12,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+    borderTopLeftRadius: 10,
   },
   cornerTR: {
     top: 0,
     right: 0,
-    borderTopWidth: 4,
-    borderRightWidth: 4,
-    borderTopRightRadius: 12,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+    borderTopRightRadius: 10,
   },
   cornerBL: {
     bottom: 0,
     left: 0,
-    borderBottomWidth: 4,
-    borderLeftWidth: 4,
-    borderBottomLeftRadius: 12,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+    borderBottomLeftRadius: 10,
   },
   cornerBR: {
     bottom: 0,
     right: 0,
-    borderBottomWidth: 4,
-    borderRightWidth: 4,
-    borderBottomRightRadius: 12,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+    borderBottomRightRadius: 10,
   },
   processingIndicator: {
     backgroundColor: 'rgba(0,0,0,0.7)',
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 16,
   },
   helperText: {
-    color: '#E2E8F0',
+    color: '#F2F1EC',
     fontSize: 13,
     textAlign: 'center',
     marginTop: 24,
     paddingHorizontal: 40,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   statusText: {
-    color: '#A5B4FC',
     fontSize: 14,
     fontWeight: '600',
     marginTop: 10,
     textAlign: 'center',
   },
   bottomManualBox: {
-    backgroundColor: '#1E293B',
     marginHorizontal: 20,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 12,
+    borderWidth: 1,
     gap: 8,
   },
   rescanContainer: {
@@ -456,14 +438,12 @@ const styles = StyleSheet.create({
   rescanBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#6366F1',
-    borderRadius: 24,
+    borderRadius: 9999,
     paddingHorizontal: 20,
     paddingVertical: 12,
     gap: 8,
   },
   rescanText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },

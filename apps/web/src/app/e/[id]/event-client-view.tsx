@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
+import { PerkIcon } from '@/components/perk-badge';
 import { useAuth } from '@/lib/auth-context';
 import { apiClient, setAuthToken } from '@/lib/api';
 import { PERKS, formatCoHostLabel } from '@clubhub/shared';
@@ -11,20 +12,17 @@ import {
   Calendar,
   MapPin,
   Users,
-  Share2,
   Sparkles,
-  Download,
-  ExternalLink,
   CheckCircle2,
   Star,
   XCircle,
   Mail,
-  ArrowRight,
-  Clock,
   Shield,
   Copy,
   Check,
   Flag,
+  Smartphone,
+  X,
 } from 'lucide-react';
 
 interface EventClientViewProps {
@@ -182,21 +180,21 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
   }.ics`;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-app text-ink-primary flex flex-col">
       <Navbar />
 
       {/* Smart Mobile App Deep Link Banner */}
-      <div className="bg-indigo-950/80 border-b border-indigo-800/40 px-4 py-2.5">
+      <div className="bg-accent-soft border-b border-hairline px-4 py-2.5">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <span className="text-lg">📱</span>
-            <p className="text-xs text-indigo-200">
+            <Smartphone className="w-4 h-4 text-accent-primary shrink-0" strokeWidth={1.5} />
+            <p className="text-xs text-ink-primary">
               Have the ClubHub App? Open for live check-in pass & room change alerts.
             </p>
           </div>
           <a
             href={`clubhub://event/${event.id}`}
-            className="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition whitespace-nowrap shadow-sm"
+            className="px-3 py-1 rounded-full bg-accent-primary hover:bg-accent-hover text-accent-on-primary text-xs font-semibold transition whitespace-nowrap"
           >
             Open in App
           </a>
@@ -207,7 +205,7 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Event Flyer & Perks (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 shadow-2xl relative aspect-[3/4] max-h-[520px]">
+            <div className="rounded-xl overflow-hidden border border-hairline bg-surface relative aspect-[3/4] max-h-[520px]">
               {event.flyer_image_url ? (
                 <img
                   src={event.flyer_image_url}
@@ -215,10 +213,10 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-tr from-slate-900 via-indigo-950/30 to-slate-900 text-slate-500 p-8 text-center">
-                  <Calendar className="w-16 h-16 mb-4 text-indigo-400/40" />
-                  <p className="font-semibold text-sm text-slate-300">{event.title}</p>
-                  <p className="text-xs text-slate-500 mt-1">Official Campus Event</p>
+                <div className="w-full h-full flex flex-col items-center justify-center bg-elevated text-ink-secondary p-8 text-center">
+                  <Calendar className="w-14 h-14 mb-4 text-accent-primary opacity-50" strokeWidth={1.5} />
+                  <p className="font-semibold text-sm text-ink-primary">{event.title}</p>
+                  <p className="text-xs text-ink-secondary mt-1">Official Campus Event</p>
                 </div>
               )}
             </div>
@@ -233,9 +231,9 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                   return (
                     <span
                       key={p}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-200 shadow-sm"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-accent-soft border border-hairline text-accent-primary"
                     >
-                      <span>{perk.icon}</span>
+                      <PerkIcon perkId={p} className="w-3.5 h-3.5" />
                       <span>{perk.label}</span>
                     </span>
                   );
@@ -252,49 +250,51 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                 <div className="flex items-center gap-2 mb-3">
                   <Link
                     href={`/c/${event.primary_club.slug}`}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-accent-primary hover:opacity-80 transition"
                   >
                     {event.primary_club.avatar_url && (
                       <img
                         src={event.primary_club.avatar_url}
                         alt={event.primary_club.name}
-                        className="w-6 h-6 rounded-full object-cover border border-indigo-500/30"
+                        className="w-6 h-6 rounded-full object-cover border border-hairline"
                       />
                     )}
                     <span>{coHostLabel || event.primary_club.name}</span>
                   </Link>
                   {event.primary_club.is_verified && (
-                    <span className="text-xs text-sky-400">✓ Verified</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-status-success font-medium">
+                      <Check className="w-3 h-3" strokeWidth={2} /> Verified
+                    </span>
                   )}
                 </div>
               )}
 
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mb-4">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-ink-primary mb-4">
                 {event.title}
               </h1>
 
               {/* Date, Time & Venue Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 shrink-0">
-                    <Calendar className="w-5 h-5" />
+                <div className="p-3.5 rounded-xl bg-surface border border-hairline flex items-start gap-3">
+                  <div className="p-2 rounded-lg bg-accent-soft text-accent-primary shrink-0">
+                    <Calendar className="w-5 h-5" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-medium text-slate-400">Date & Time</p>
-                    <p className="text-xs sm:text-sm font-bold text-white">{formattedDate}</p>
-                    <p className="text-xs text-indigo-300 font-mono mt-0.5">{formattedTime}</p>
+                    <p className="text-[11px] font-medium text-ink-secondary">Date & Time</p>
+                    <p className="text-xs sm:text-sm font-semibold text-ink-primary">{formattedDate}</p>
+                    <p className="text-xs text-accent-primary font-mono mt-0.5 tabular-nums">{formattedTime}</p>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
-                    <MapPin className="w-5 h-5" />
+                <div className="p-3.5 rounded-xl bg-surface border border-hairline flex items-start gap-3">
+                  <div className="p-2 rounded-lg bg-status-success-tint text-status-success shrink-0">
+                    <MapPin className="w-5 h-5" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-medium text-slate-400">Location</p>
-                    <p className="text-xs sm:text-sm font-bold text-white">{event.location_name}</p>
+                    <p className="text-[11px] font-medium text-ink-secondary">Location</p>
+                    <p className="text-xs sm:text-sm font-semibold text-ink-primary">{event.location_name}</p>
                     {event.location_address && (
-                      <p className="text-xs text-slate-400 truncate mt-0.5">{event.location_address}</p>
+                      <p className="text-xs text-ink-secondary truncate mt-0.5">{event.location_address}</p>
                     )}
                   </div>
                 </div>
@@ -302,18 +302,18 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
             </div>
 
             {/* Attendance & Capacity Meter */}
-            <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-surface border border-hairline flex items-center justify-between tabular-nums">
               <div className="flex items-center gap-2.5">
-                <Users className="w-4 h-4 text-indigo-400" />
-                <span className="text-xs sm:text-sm font-bold text-white">
+                <Users className="w-4 h-4 text-accent-primary" strokeWidth={1.5} />
+                <span className="text-xs sm:text-sm font-semibold text-ink-primary">
                   {event.going_count} Going
                 </span>
-                <span className="text-xs text-slate-400">({event.interested_count} interested)</span>
+                <span className="text-xs text-ink-secondary">({event.interested_count} interested)</span>
               </div>
               {event.max_capacity && (
                 <div className="text-right">
-                  <span className="text-xs text-slate-400">Capacity: </span>
-                  <span className="text-xs font-bold text-white">
+                  <span className="text-xs text-ink-secondary">Capacity: </span>
+                  <span className="text-xs font-semibold text-ink-primary">
                     {event.going_count} / {event.max_capacity}
                   </span>
                 </div>
@@ -321,11 +321,11 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
             </div>
 
             {/* Interactive RSVP Action Panel */}
-            <div className="p-5 rounded-2xl bg-gradient-to-b from-indigo-950/30 to-slate-900 border border-indigo-500/20 space-y-4">
+            <div className="p-5 rounded-xl bg-surface border border-hairline space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-white">Are you attending?</h3>
-                  <p className="text-xs text-slate-400">
+                  <h3 className="text-sm font-semibold text-ink-primary">Are you attending?</h3>
+                  <p className="text-xs text-ink-secondary">
                     {userRsvp === 'going'
                       ? "You're confirmed for this event!"
                       : userRsvp === 'interested'
@@ -335,8 +335,8 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                 </div>
 
                 {userRsvp === 'going' && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Going
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-status-success-tint text-status-success text-xs font-semibold border border-hairline">
+                    <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Going
                   </span>
                 )}
               </div>
@@ -347,13 +347,13 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                   type="button"
                   disabled={loadingRsvp}
                   onClick={() => handleUpdateRsvp('going')}
-                  className={`py-3 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm ${
+                  className={`py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 ${
                     userRsvp === 'going'
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-2 ring-emerald-400/50'
-                      : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                      ? 'bg-status-success text-accent-on-primary ring-2 ring-status-success/40'
+                      : 'bg-accent-primary hover:bg-accent-hover text-accent-on-primary'
                   }`}
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                   <span>I'm Going</span>
                 </button>
 
@@ -361,13 +361,13 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                   type="button"
                   disabled={loadingRsvp}
                   onClick={() => handleUpdateRsvp('interested')}
-                  className={`py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 ${
+                  className={`py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 border ${
                     userRsvp === 'interested'
-                      ? 'bg-amber-600 hover:bg-amber-500 text-white ring-2 ring-amber-400/50'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                      ? 'bg-status-warning-tint border-status-warning text-ink-primary'
+                      : 'bg-elevated hover:bg-app border-hairline text-ink-primary'
                   }`}
                 >
-                  <Star className="w-4 h-4" />
+                  <Star className="w-4 h-4 text-accent-secondary" strokeWidth={1.5} />
                   <span>Interested</span>
                 </button>
 
@@ -375,36 +375,36 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                   type="button"
                   disabled={loadingRsvp}
                   onClick={() => handleUpdateRsvp('none')}
-                  className={`py-3 px-3 rounded-xl font-medium text-xs sm:text-sm transition flex items-center justify-center gap-1.5 ${
+                  className={`py-2.5 px-3 rounded-lg font-medium text-xs sm:text-sm transition flex items-center justify-center gap-1.5 border border-hairline ${
                     userRsvp === 'none'
-                      ? 'bg-slate-800/40 text-slate-500'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white'
+                      ? 'bg-app text-ink-muted'
+                      : 'bg-elevated hover:bg-app text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  <XCircle className="w-4 h-4" />
+                  <XCircle className="w-4 h-4" strokeWidth={1.5} />
                   <span>Can't Go</span>
                 </button>
               </div>
 
               {/* Calendar Export & Share Actions */}
-              <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <a
                     href={googleCalendarUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated hover:bg-app border border-hairline text-ink-primary transition"
                   >
-                    <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+                    <Calendar className="w-3.5 h-3.5 text-accent-primary" strokeWidth={1.5} />
                     <span>Add to Google Calendar</span>
                   </a>
 
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated hover:bg-app border border-hairline text-ink-primary transition"
                   >
-                    {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedLink ? <Check className="w-3.5 h-3.5 text-status-success" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     <span>{copiedLink ? 'Link Copied!' : 'Share Event'}</span>
                   </button>
                 </div>
@@ -412,7 +412,7 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
                 {user && (
                   <Link
                     href="/dashboard"
-                    className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold"
+                    className="text-xs text-accent-primary hover:opacity-80 font-semibold"
                   >
                     View in My Schedule →
                   </Link>
@@ -422,24 +422,24 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
 
             {/* About Event Description */}
             <div className="space-y-3 pt-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">About this Event</h3>
-              <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line bg-slate-900/40 p-4 rounded-xl border border-slate-800/60">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">About this Event</h3>
+              <p className="text-sm text-ink-primary leading-[1.5] whitespace-pre-line bg-surface p-4 rounded-xl border border-hairline">
                 {event.description || 'No description provided by the hosts.'}
               </p>
             </div>
 
             {/* UGC Safety & Content Reporting (Apple Guideline 1.2 & DMCA Compliance) */}
-            <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+            <div className="pt-4 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-ink-secondary">
               <span className="flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-blue-400" />
+                <Shield className="w-3.5 h-3.5 text-accent-primary" strokeWidth={1.5} />
                 Community Standards & Safety Protected
               </span>
               <a
                 href={`mailto:safety@clubhub.app?subject=Report%20Event%20${encodeURIComponent(event.id)}&body=Event%20Title:%20${encodeURIComponent(event.title)}%0AEvent%20ID:%20${event.id}%0ALink:%20https://clubhub.app/e/${event.id}%0A%0APlease%20describe%20the%20safety%20or%20content%20issue:`}
-                className="inline-flex items-center gap-1.5 text-slate-400 hover:text-red-400 transition"
+                className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-status-destructive transition"
                 title="Flag this event for review by moderation team within 24 hours"
               >
-                <Flag className="w-3.5 h-3.5 text-slate-400" />
+                <Flag className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Report Event
               </a>
             </div>
@@ -449,70 +449,71 @@ export function EventClientView({ initialEvent }: EventClientViewProps) {
 
       {/* Guest Quick-RSVP Modal (Frictionless In-Page Signup) */}
       {showGuestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-surface border border-hairline p-6 shadow-modal space-y-5">
             <div className="flex items-start justify-between">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold mb-2">
-                  <Sparkles className="w-3.5 h-3.5" /> 5-Second Quick RSVP
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent-soft text-accent-primary text-xs font-semibold mb-2 border border-hairline">
+                  <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} /> 5-Second Quick RSVP
                 </div>
-                <h3 className="text-lg font-bold text-white">RSVP for {event.title}</h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <h3 className="text-lg font-semibold text-ink-primary tracking-[-0.02em]">RSVP for {event.title}</h3>
+                <p className="text-xs text-ink-secondary mt-1">
                   Enter your email to confirm your attendance. No password required.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGuestModal(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-ink-secondary hover:text-ink-primary p-1 rounded-lg"
+                aria-label="Close modal"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {guestSuccess ? (
               <div className="py-6 text-center space-y-2">
-                <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
-                <h4 className="text-base font-bold text-white">You're on the list!</h4>
-                <p className="text-xs text-slate-400">Added to your ClubHub schedule and calendar.</p>
+                <CheckCircle2 className="w-12 h-12 text-status-success mx-auto" strokeWidth={1.5} />
+                <h4 className="text-base font-semibold text-ink-primary">You're on the list!</h4>
+                <p className="text-xs text-ink-secondary">Added to your ClubHub schedule and calendar.</p>
               </div>
             ) : (
               <form onSubmit={handleGuestSubmit} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Campus or Personal Email</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1">Campus or Personal Email</label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                    <Mail className="w-4 h-4 text-ink-muted absolute left-3 top-2.5" strokeWidth={1.5} />
                     <input
                       type="email"
                       value={guestEmail}
                       onChange={(e) => setGuestEmail(e.target.value)}
                       placeholder="student@bu.edu"
                       required
-                      className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full pl-9 pr-4 py-2 rounded-lg bg-elevated border border-hairline text-xs text-ink-primary placeholder-ink-muted focus:outline-none focus:border-accent-primary"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Your Name (Optional)</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1">Your Name (Optional)</label>
                   <input
                     type="text"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Alex Rivera"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-4 py-2 rounded-lg bg-elevated border border-hairline text-xs text-ink-primary placeholder-ink-muted focus:outline-none focus:border-accent-primary"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={guestSubmitting}
-                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition shadow-lg shadow-indigo-600/30 disabled:opacity-50"
+                  className="w-full py-2.5 rounded-lg bg-accent-primary hover:bg-accent-hover font-semibold text-xs text-accent-on-primary transition disabled:opacity-50"
                 >
                   {guestSubmitting ? 'Confirming RSVP...' : 'Confirm RSVP & Add to Schedule'}
                 </button>
 
-                <p className="text-[11px] text-slate-500 text-center">
+                <p className="text-[11px] text-ink-secondary text-center">
                   By continuing, you'll receive event updates and live check-in access.
                 </p>
               </form>

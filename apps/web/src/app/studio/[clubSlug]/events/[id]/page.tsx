@@ -7,14 +7,11 @@ import { apiClient } from '@/lib/api';
 import {
   Users,
   CheckCircle2,
-  Clock,
   Send,
   Download,
   QrCode,
   ArrowLeft,
   Search,
-  UserCheck,
-  AlertCircle,
   ExternalLink,
 } from 'lucide-react';
 
@@ -110,7 +107,7 @@ export default function EventCommandCenterPage() {
   if (loading || !event) {
     return (
       <div className="p-12 flex justify-center">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -127,19 +124,19 @@ export default function EventCommandCenterPage() {
         <div className="flex items-center gap-3">
           <Link
             href={`/studio/${clubSlug}/events`}
-            className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition"
+            className="p-2 rounded-lg bg-surface hover:bg-elevated border border-hairline text-ink-secondary hover:text-ink-primary transition"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-indigo-400">
+              <span className="text-xs font-semibold text-accent-primary tabular-nums">
                 {startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
-              <span className="text-xs text-slate-500">•</span>
-              <span className="text-xs text-slate-400">{event.location_name}</span>
+              <span className="text-xs text-ink-muted">•</span>
+              <span className="text-xs text-ink-secondary">{event.location_name}</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">{event.title}</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink-primary">{event.title}</h1>
           </div>
         </div>
 
@@ -147,74 +144,74 @@ export default function EventCommandCenterPage() {
           <Link
             href={`/studio/${clubSlug}/events/${eventId}/projector`}
             target="_blank"
-            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/20 transition"
+            className="px-4 py-2 rounded-lg bg-status-success text-accent-on-primary text-xs font-semibold flex items-center gap-2 transition hover:opacity-90"
           >
-            <QrCode className="w-4 h-4" />
+            <QrCode className="w-4 h-4" strokeWidth={1.5} />
             <span>Launch Projector QR</span>
           </Link>
 
           <Link
             href={`/e/${eventId}`}
             target="_blank"
-            className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition"
+            className="px-3.5 py-2 rounded-lg bg-elevated hover:bg-app text-ink-primary text-xs font-semibold flex items-center gap-1.5 border border-hairline transition"
           >
             <span>Public Page</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
           </Link>
         </div>
       </div>
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 shadow-lg">
-          <p className="text-xs font-semibold text-slate-400">Confirmed (Going)</p>
-          <p className="text-3xl font-extrabold text-emerald-400 mt-2">{event.going_count || 0}</p>
-          <p className="text-[11px] text-slate-500 mt-1">Ready for check-in</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 tabular-nums">
+        <div className="p-5 rounded-xl bg-surface border border-hairline">
+          <p className="text-xs font-semibold text-ink-secondary">Confirmed (Going)</p>
+          <p className="text-3xl font-bold text-status-success mt-2">{event.going_count || 0}</p>
+          <p className="text-[11px] text-ink-secondary mt-1">Ready for check-in</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 shadow-lg">
-          <p className="text-xs font-semibold text-slate-400">Interested</p>
-          <p className="text-3xl font-extrabold text-indigo-400 mt-2">{event.interested_count || 0}</p>
-          <p className="text-[11px] text-slate-500 mt-1">High conversion potential</p>
+        <div className="p-5 rounded-xl bg-surface border border-hairline">
+          <p className="text-xs font-semibold text-ink-secondary">Interested</p>
+          <p className="text-3xl font-bold text-accent-primary mt-2">{event.interested_count || 0}</p>
+          <p className="text-[11px] text-ink-secondary mt-1">High conversion potential</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 shadow-lg">
-          <p className="text-xs font-semibold text-slate-400">Checked In</p>
-          <p className="text-3xl font-extrabold text-cyan-400 mt-2">{event.checked_in_count || 0}</p>
-          <p className="text-[11px] text-slate-500 mt-1">Verified present</p>
+        <div className="p-5 rounded-xl bg-surface border border-hairline">
+          <p className="text-xs font-semibold text-ink-secondary">Checked In</p>
+          <p className="text-3xl font-bold text-accent-secondary mt-2">{event.checked_in_count || 0}</p>
+          <p className="text-[11px] text-ink-secondary mt-1">Verified present</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 shadow-lg">
-          <p className="text-xs font-semibold text-slate-400">Capacity</p>
-          <p className="text-3xl font-extrabold text-white mt-2">
+        <div className="p-5 rounded-xl bg-surface border border-hairline">
+          <p className="text-xs font-semibold text-ink-secondary">Capacity</p>
+          <p className="text-3xl font-bold text-ink-primary mt-2">
             {event.max_capacity ? `${capacityPercent}%` : '∞'}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-ink-secondary mt-1">
             {event.max_capacity ? `${event.going_count} / ${event.max_capacity} spots` : 'No spot limit'}
           </p>
         </div>
       </div>
 
       {/* Day-Of Targeted Announcement Composer */}
-      <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 shadow-xl space-y-4">
+      <div className="p-6 rounded-xl bg-surface border border-hairline space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <Send className="w-4 h-4 text-indigo-400" />
+            <h2 className="text-sm font-semibold text-ink-primary flex items-center gap-2">
+              <Send className="w-4 h-4 text-accent-primary" strokeWidth={1.5} />
               <span>Send Day-Of Update / Room Change</span>
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-ink-secondary mt-0.5">
               Strictly notifies users marked <strong>Going</strong> and <strong>Interested</strong> via push notification (anti-spam default).
             </p>
           </div>
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-mono text-ink-secondary tabular-nums">
             {280 - announcementMsg.length} chars left
           </span>
         </div>
 
         {announcementSuccess && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
+          <div className="p-3 rounded-lg bg-status-success-tint border border-hairline text-status-success text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
             <span>Update sent successfully to all RSVP'd attendees!</span>
           </div>
         )}
@@ -226,16 +223,16 @@ export default function EventCommandCenterPage() {
             value={announcementMsg}
             onChange={(e) => setAnnouncementMsg(e.target.value)}
             placeholder="e.g. Room moved to CDS 1101! Pizza just arrived, enter from Commonwealth Ave entrance."
-            className="w-full p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500 transition"
+            className="w-full p-3.5 rounded-lg bg-elevated border border-hairline text-sm text-ink-primary placeholder-ink-muted outline-none focus:border-accent-primary transition"
           />
 
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={sendingUpdate || !announcementMsg.trim()}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-2 disabled:opacity-50 shadow-lg shadow-indigo-600/20"
+              className="px-5 py-2 rounded-lg bg-accent-primary hover:bg-accent-hover text-accent-on-primary text-xs font-semibold transition flex items-center gap-2 disabled:opacity-50"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>{sendingUpdate ? 'Sending...' : 'Dispatch Update Push'}</span>
             </button>
           </div>
@@ -246,20 +243,22 @@ export default function EventCommandCenterPage() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white">Attendee Roster ({attendees.length})</h2>
-            <p className="text-xs text-slate-400">View RSVPs, manual door check-in, and export attendance records.</p>
+            <h2 className="text-lg font-semibold text-ink-primary tracking-[-0.02em] tabular-nums">
+              Attendee Roster ({attendees.length})
+            </h2>
+            <p className="text-xs text-ink-secondary">View RSVPs, manual door check-in, and export attendance records.</p>
           </div>
 
           <div className="flex items-center gap-3">
             {/* Search Input */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" strokeWidth={1.5} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search attendees..."
-                className="pl-9 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+                className="pl-9 pr-3 py-1.5 rounded-lg bg-surface border border-hairline text-xs text-ink-primary placeholder-ink-muted outline-none focus:border-accent-primary"
               />
             </div>
 
@@ -267,18 +266,18 @@ export default function EventCommandCenterPage() {
             <a
               href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/events/${eventId}/attendees.csv`}
               download
-              className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-lg bg-elevated hover:bg-app border border-hairline text-ink-primary text-xs font-semibold flex items-center gap-1.5 transition"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Export CSV</span>
             </a>
           </div>
         </div>
 
         {/* Table */}
-        <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-900/40 shadow-xl">
+        <div className="border border-hairline rounded-xl overflow-hidden bg-surface">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900/80 border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[10px]">
+            <thead className="bg-elevated border-b border-hairline text-ink-secondary uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="p-3.5">Attendee</th>
                 <th className="p-3.5">Email</th>
@@ -287,26 +286,26 @@ export default function EventCommandCenterPage() {
                 <th className="p-3.5 text-right">Door Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-hairline">
               {filteredAttendees.map((att) => {
                 const isCheckedIn = !!att.checked_in_at;
                 return (
-                  <tr key={att.id} className="hover:bg-slate-800/30 transition">
-                    <td className="p-3.5 font-semibold text-white flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] text-slate-300">
+                  <tr key={att.id} className="hover:bg-elevated/40 transition">
+                    <td className="p-3.5 font-semibold text-ink-primary flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-full bg-elevated border border-hairline flex items-center justify-center text-[10px] text-ink-secondary">
                         {att.user.name?.[0] || 'U'}
                       </div>
                       <span>{att.user.name}</span>
                     </td>
-                    <td className="p-3.5 text-slate-400 font-mono text-[11px]">{att.user.email}</td>
+                    <td className="p-3.5 text-ink-secondary font-mono text-[11px]">{att.user.email}</td>
                     <td className="p-3.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold capitalize border border-hairline ${
                           att.rsvp_status === 'going'
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            ? 'bg-status-success-tint text-status-success'
                             : att.rsvp_status === 'waitlisted'
-                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                            ? 'bg-status-warning-tint text-status-warning'
+                            : 'bg-accent-soft text-accent-primary'
                         }`}
                       >
                         {att.rsvp_status}
@@ -314,23 +313,23 @@ export default function EventCommandCenterPage() {
                     </td>
                     <td className="p-3.5">
                       {isCheckedIn ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Checked In
+                        <span className="inline-flex items-center gap-1 text-status-success font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Checked In
                         </span>
                       ) : (
-                        <span className="text-slate-500">Not arrived</span>
+                        <span className="text-ink-muted">Not arrived</span>
                       )}
                     </td>
-                    <td className="p-3.5 text-right">
+                    <td className="p-3.5 text-right tabular-nums">
                       {!isCheckedIn ? (
                         <button
                           onClick={() => handleManualCheckIn(att.user.id)}
-                          className="px-2.5 py-1 rounded bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-semibold transition"
+                          className="px-2.5 py-1 rounded-lg bg-accent-soft hover:bg-accent-primary text-accent-primary hover:text-accent-on-primary border border-hairline text-[11px] font-semibold transition"
                         >
                           Check In
                         </button>
                       ) : (
-                        <span className="text-[11px] text-slate-500 font-mono">
+                        <span className="text-[11px] text-ink-secondary font-mono">
                           {new Date(att.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       )}
@@ -340,7 +339,7 @@ export default function EventCommandCenterPage() {
               })}
               {filteredAttendees.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-500">
+                  <td colSpan={5} className="p-8 text-center text-ink-muted">
                     No attendees match search query.
                   </td>
                 </tr>

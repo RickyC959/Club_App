@@ -1,53 +1,32 @@
 import { StyleSheet, Platform } from 'react-native';
+import { THEME_TOKENS } from '@clubhub/shared';
+
+const defaultTokens = THEME_TOKENS.botanical.light;
 
 /**
- * ClubHub Design System & Theme Tokens
- * Transitioned from indigo/purple to a modern, user-oriented Electric Blue palette
- * providing high contrast, welcoming visual hierarchy, and polished accessibility.
+ * ClubHub Mobile Structural Design Tokens & Shared Profile Styles
+ * Dynamic colors are supplied at runtime via useAppTheme().tokens
  */
 export const theme = {
   colors: {
-    // Primary Brand - Electric Royal Blue
-    primary: '#2563EB',
-    primaryDark: '#1D4ED8',
-    primaryLight: '#3B82F6',
-    primarySoft: 'rgba(37, 99, 235, 0.15)',
-    primaryGlow: 'rgba(37, 99, 235, 0.35)',
-
-    // Accents & Secondary Highlights - Sky / Azure
-    accent: '#60A5FA',
-    accentLight: '#93C5FD',
-    accentMuted: 'rgba(96, 165, 250, 0.15)',
-    accentBorder: '#3B82F6',
-
-    // Canvas & Surfaces (Rich Deep Dark Mode)
-    background: '#0F172A',
-    surface: '#1E293B',
-    surfaceSubtle: '#162032',
-    surfaceHover: '#283548',
-
-    // Borders & Dividers
-    border: '#334155',
-    borderLight: '#475569',
-    borderFocus: '#60A5FA',
-
-    // Typography
-    textPrimary: '#F8FAFC',
-    textSecondary: '#94A3B8',
-    textMuted: '#64748B',
-    textInverse: '#FFFFFF',
-
-    // Semantic States
-    success: '#10B981',
-    successBg: 'rgba(16, 185, 129, 0.12)',
-    warning: '#F59E0B',
-    warningBg: 'rgba(245, 158, 11, 0.12)',
-    danger: '#EF4444',
-    dangerDark: '#DC2626',
-    dangerBg: 'rgba(239, 68, 68, 0.12)',
-    dangerBorder: 'rgba(239, 68, 68, 0.25)',
-    info: '#38BDF8',
-    infoBg: 'rgba(56, 189, 248, 0.12)',
+    primary: defaultTokens.accentPrimary,
+    primaryDark: defaultTokens.accentPrimaryHover,
+    accent: defaultTokens.accentSecondary,
+    accentSoft: defaultTokens.accentSoftTint,
+    background: defaultTokens.bgApp,
+    surface: defaultTokens.bgSurface,
+    elevated: defaultTokens.bgElevated,
+    border: defaultTokens.borderHairline,
+    textPrimary: defaultTokens.textPrimary,
+    textSecondary: defaultTokens.textSecondary,
+    textMuted: defaultTokens.textMuted,
+    textInverse: defaultTokens.accentOnPrimary,
+    success: defaultTokens.statusSuccess,
+    successBg: defaultTokens.statusSuccessTint,
+    warning: defaultTokens.statusWarning,
+    warningBg: defaultTokens.statusWarningTint,
+    danger: defaultTokens.statusDestructive,
+    dangerBg: defaultTokens.statusDestructiveTint,
   },
 
   spacing: {
@@ -62,44 +41,14 @@ export const theme = {
 
   radius: {
     sm: 8,
-    md: 10,
-    lg: 12,
-    xl: 16,
-    xxl: 20,
+    md: 8,
+    lg: 10,
+    xl: 12,
+    xxl: 12,
     full: 9999,
-  },
-
-  shadows: {
-    card: Platform.select({
-      ios: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 4,
-      },
-      default: {},
-    }),
-    primaryBtn: Platform.select({
-      ios: {
-        shadowColor: '#2563EB',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 6,
-      },
-      default: {},
-    }),
   },
 };
 
-/**
- * Shared Common UI Styles
- */
 export const commonStyles = StyleSheet.create({
   container: {
     flex: 1,
@@ -114,32 +63,31 @@ export const commonStyles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.lg,
+    borderRadius: theme.radius.sm,
     paddingVertical: 12,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    ...theme.shadows.primaryBtn,
   },
   primaryButtonText: {
     color: theme.colors.textInverse,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   secondaryButton: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: theme.colors.accent,
-    borderRadius: theme.radius.lg,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
     paddingVertical: 12,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryButtonText: {
-    color: theme.colors.accent,
+    color: theme.colors.textPrimary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   badge: {
     flexDirection: 'row',
@@ -151,14 +99,9 @@ export const commonStyles = StyleSheet.create({
   },
 });
 
-/**
- * Profile Screen Stylesheet
- * Centrally defined and styled with the user-oriented Electric Blue palette.
- */
 export const profileStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
   },
   content: {
     paddingBottom: 50,
@@ -167,59 +110,52 @@ export const profileStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 24,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surface,
   },
   avatar: {
     width: 72,
     height: 72,
-    borderRadius: 36,
-    backgroundColor: '#1E3A8A', // Deep Navy Blue
+    borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: theme.colors.primary,
+    borderWidth: 1,
     marginBottom: 12,
   },
   avatarText: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
+    fontSize: 24,
+    fontWeight: '600',
+    letterSpacing: -0.4,
   },
   userName: {
     fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
+    fontWeight: '600',
+    letterSpacing: -0.4,
   },
   userEmail: {
     fontSize: 14,
-    color: theme.colors.textSecondary,
     marginTop: 2,
   },
   eduBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.infoBg,
-    borderRadius: theme.radius.full,
+    borderRadius: 9999,
+    borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginTop: 8,
     gap: 6,
   },
   eduBadgeText: {
-    color: theme.colors.info,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   profileTabBar: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
+    borderRadius: 10,
     padding: 4,
     marginHorizontal: 16,
     marginTop: 18,
     marginBottom: 4,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
   profileTabBtn: {
     flex: 1,
@@ -227,21 +163,16 @@ export const profileStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 10,
-    borderRadius: theme.radius.lg,
+    paddingVertical: 9,
+    borderRadius: 8,
   },
-  profileTabBtnActive: {
-    backgroundColor: theme.colors.primary,
-    ...theme.shadows.primaryBtn,
-  },
+  profileTabBtnActive: {},
   profileTabBtnText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
+    fontWeight: '500',
   },
   profileTabBtnTextActive: {
-    color: theme.colors.textInverse,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   section: {
     marginTop: 24,
@@ -254,27 +185,23 @@ export const profileStyles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: theme.colors.textSecondary,
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     marginBottom: 8,
   },
   editLink: {
-    color: theme.colors.accent,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   cardRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
+    borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
   cardRowLeft: {
     flexDirection: 'row',
@@ -285,27 +212,22 @@ export const profileStyles = StyleSheet.create({
   iconCircle: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.background,
+    borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
   },
   cardRowTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: theme.colors.textPrimary,
   },
   cardRowSubtitle: {
     fontSize: 12,
-    color: theme.colors.textSecondary,
     marginTop: 2,
   },
   syncCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
+    borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
   syncHeader: {
     flexDirection: 'row',
@@ -315,34 +237,28 @@ export const profileStyles = StyleSheet.create({
   syncIconContainer: {
     width: 44,
     height: 44,
-    borderRadius: theme.radius.lg,
-    backgroundColor: '#1E3A8A', // Deep Navy Blue
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
   },
   syncTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
+    fontWeight: '600',
   },
   syncSubtitle: {
     fontSize: 12,
-    color: theme.colors.textSecondary,
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: 18,
   },
   urlBox: {
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.radius.sm,
+    borderRadius: 8,
     padding: 10,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
   urlText: {
     fontSize: 11,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    color: theme.colors.textSecondary,
   },
   syncActions: {
     flexDirection: 'row',
@@ -354,13 +270,11 @@ export const profileStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.colors.primary,
     paddingVertical: 10,
-    borderRadius: theme.radius.md,
+    borderRadius: 8,
     gap: 6,
   },
   syncBtnPrimaryText: {
-    color: theme.colors.textInverse,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -368,18 +282,15 @@ export const profileStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: theme.colors.accent,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: theme.radius.md,
+    borderRadius: 8,
     gap: 6,
   },
   syncBtnSecondaryText: {
-    color: theme.colors.accent,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   tagsContainer: {
     flexDirection: 'row',
@@ -387,53 +298,45 @@ export const profileStyles = StyleSheet.create({
     gap: 8,
   },
   tagBadge: {
-    backgroundColor: theme.colors.surface,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: theme.radius.full,
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
   tagText: {
-    color: theme.colors.accentLight,
     fontSize: 12,
     fontWeight: '500',
   },
   noTagsText: {
-    color: theme.colors.textMuted,
     fontSize: 13,
   },
   signOutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.colors.dangerBg,
-    borderRadius: theme.radius.lg,
-    paddingVertical: 14,
+    borderRadius: 8,
+    paddingVertical: 13,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
     gap: 8,
   },
   signOutBtnText: {
-    color: theme.colors.danger,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
   },
   versionText: {
     textAlign: 'center',
-    color: theme.colors.borderLight,
     fontSize: 11,
     marginTop: 32,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radius.xxl,
-    borderTopRightRadius: theme.radius.xxl,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 1,
     padding: 20,
     paddingBottom: 40,
   },
@@ -445,51 +348,41 @@ export const profileStyles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   hubOption: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  hubOptionSelected: {
-    backgroundColor: theme.colors.primarySoft,
-    paddingHorizontal: 8,
-    borderRadius: theme.radius.sm,
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 8,
   },
   hubOptionName: {
     fontSize: 15,
     fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  hubOptionNameSelected: {
-    color: theme.colors.accent,
   },
   hubOptionDomain: {
     fontSize: 12,
-    color: theme.colors.textSecondary,
     marginTop: 2,
   },
   savedBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: theme.radius.lg,
+    borderRadius: 9999,
     borderWidth: 1,
   },
   savedBadgeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   settingsCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
+    borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
   settingItem: {
     paddingVertical: 4,
@@ -503,99 +396,55 @@ export const profileStyles = StyleSheet.create({
   settingLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.colors.textPrimary,
   },
   settingSubtext: {
     fontSize: 12,
-    color: theme.colors.textSecondary,
-    lineHeight: 16,
+    lineHeight: 18,
     marginTop: 2,
   },
   settingDivider: {
     height: 1,
-    backgroundColor: theme.colors.border,
     marginVertical: 14,
   },
-  colorPaletteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 8,
-  },
-  schemeCard: {
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.radius.lg,
-    padding: 14,
-    borderWidth: 1.5,
-    borderColor: theme.colors.border,
-    marginBottom: 10,
-  },
-  schemeCardActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.surfaceHover,
-  },
-  schemeHeaderRow: {
+  paletteRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    marginTop: 8,
   },
-  schemeTitleLeft: {
+  paletteRowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     flex: 1,
   },
-  schemeName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  schemeTagline: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  schemeDescription: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    lineHeight: 16,
-    marginBottom: 10,
-  },
-  schemeSwatchesRow: {
+  swatchGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
-  schemeSwatch: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.25)',
+  swatchDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 9999,
+    borderWidth: 1,
   },
-  schemeSwatchLabel: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-    marginLeft: 4,
+  paletteTitle: {
+    fontSize: 14,
+    fontWeight: '600',
   },
-  colorCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  colorCircleSelected: {
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    transform: [{ scale: 1.1 }],
+  paletteSubtitle: {
+    fontSize: 12,
+    marginTop: 1,
   },
   segmentContainer: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.radius.md,
-    padding: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 3,
     gap: 4,
     marginTop: 6,
   },
@@ -604,16 +453,14 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: theme.radius.sm,
+    borderRadius: 6,
   },
   segmentBtnText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
+    fontWeight: '500',
   },
   segmentBtnTextActive: {
-    color: theme.colors.textInverse,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   settingSwitchRow: {
     flexDirection: 'row',
@@ -623,38 +470,33 @@ export const profileStyles = StyleSheet.create({
   },
   centerContainer: {
     flex: 1,
-    backgroundColor: theme.colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   loadingText: {
-    color: theme.colors.textSecondary,
     fontSize: 14,
     marginTop: 12,
   },
   unauthTitle: {
     fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
+    fontWeight: '600',
     marginTop: 16,
     marginBottom: 8,
   },
   unauthSubtitle: {
     fontSize: 14,
-    color: theme.colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 21,
     marginBottom: 24,
   },
   signInButton: {
     paddingHorizontal: 24,
     paddingVertical: 12,
-    borderRadius: theme.radius.lg,
+    borderRadius: 8,
   },
   signInButtonText: {
-    color: theme.colors.textInverse,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 15,
   },
   hubLoadingBox: {
@@ -663,7 +505,6 @@ export const profileStyles = StyleSheet.create({
     gap: 8,
   },
   hubLoadingText: {
-    color: theme.colors.textSecondary,
     fontSize: 13,
   },
   retryBtn: {
@@ -672,18 +513,14 @@ export const profileStyles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surface,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: theme.colors.border,
     marginTop: 6,
   },
   retryBtnText: {
-    color: theme.colors.accent,
     fontSize: 13,
     fontWeight: '600',
   },
-  // Tablet Responsive Containers
   contentTablet: {
     maxWidth: 720,
     width: '100%',
@@ -697,16 +534,11 @@ export const profileStyles = StyleSheet.create({
   modalContentTablet: {
     maxWidth: 520,
     width: '100%',
-    borderRadius: theme.radius.xxl,
-    borderTopLeftRadius: theme.radius.xxl,
-    borderTopRightRadius: theme.radius.xxl,
+    borderRadius: 12,
   },
-  // Danger Zone
   dangerZoneCard: {
-    backgroundColor: 'rgba(239, 68, 68, 0.05)',
-    borderRadius: theme.radius.xl,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.colors.dangerBorder,
     padding: 16,
   },
   dangerHeaderRow: {
@@ -717,13 +549,11 @@ export const profileStyles = StyleSheet.create({
   },
   dangerTitle: {
     fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.danger,
+    fontWeight: '600',
   },
   dangerDescription: {
     fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
+    lineHeight: 19,
     marginBottom: 14,
   },
   deleteAccountBtn: {
@@ -731,22 +561,18 @@ export const profileStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: theme.colors.dangerBg,
     borderWidth: 1,
-    borderColor: theme.colors.danger,
-    borderRadius: theme.radius.lg,
+    borderRadius: 8,
     paddingVertical: 12,
   },
   deleteAccountBtnText: {
-    color: theme.colors.danger,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  // Delete Modal
   deleteModalContent: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radius.xxl,
-    borderTopRightRadius: theme.radius.xxl,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 1,
     padding: 20,
     paddingBottom: 36,
   },
@@ -764,33 +590,27 @@ export const profileStyles = StyleSheet.create({
   deleteShieldIcon: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
   },
   deleteModalTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
+    fontWeight: '600',
   },
   deleteModalSubtitle: {
     fontSize: 12,
-    color: theme.colors.danger,
     marginTop: 2,
   },
   consequencesCard: {
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-    borderRadius: theme.radius.lg,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.2)',
     padding: 14,
     marginBottom: 16,
   },
   consequencesHeading: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#FCA5A5',
     marginBottom: 10,
   },
   consequenceItem: {
@@ -801,26 +621,20 @@ export const profileStyles = StyleSheet.create({
   },
   consequenceText: {
     fontSize: 13,
-    color: '#E2E8F0',
     flex: 1,
   },
   confirmationInstruction: {
     fontSize: 13,
-    color: theme.colors.textSecondary,
     marginBottom: 8,
   },
   boldConfirmationTarget: {
     fontWeight: '700',
-    color: theme.colors.textPrimary,
   },
   confirmationInput: {
-    backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
+    borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: theme.colors.textPrimary,
     fontSize: 15,
     marginBottom: 14,
   },
@@ -828,13 +642,11 @@ export const profileStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
     padding: 10,
-    borderRadius: theme.radius.sm,
+    borderRadius: 8,
     marginBottom: 14,
   },
   deleteErrorText: {
-    color: '#F87171',
     fontSize: 12,
     flex: 1,
   },
@@ -845,39 +657,34 @@ export const profileStyles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: theme.colors.border,
-    paddingVertical: 14,
-    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    paddingVertical: 13,
+    borderRadius: 8,
     alignItems: 'center',
   },
   cancelBtnText: {
-    color: theme.colors.textPrimary,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
   },
   confirmDeleteBtn: {
     flex: 1.3,
     flexDirection: 'row',
-    backgroundColor: theme.colors.dangerDark,
-    paddingVertical: 14,
-    borderRadius: theme.radius.lg,
+    paddingVertical: 13,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
   confirmDeleteBtnDisabled: {
-    backgroundColor: theme.colors.borderLight,
-    opacity: 0.5,
+    opacity: 0.45,
   },
   confirmDeleteBtnText: {
-    color: theme.colors.textInverse,
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   syncDisclosures: {
     fontSize: 11,
-    color: theme.colors.textMuted,
     marginTop: 8,
-    lineHeight: 15,
+    lineHeight: 16,
   },
 });

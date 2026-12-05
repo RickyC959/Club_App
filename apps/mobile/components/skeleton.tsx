@@ -15,19 +15,19 @@ export function SkeletonView({
   borderRadius = 6,
   style,
 }: SkeletonViewProps) {
-  const { scheme } = useAppTheme();
-  const anim = useRef(new Animated.Value(0.3)).current;
+  const { tokens } = useAppTheme();
+  const anim = useRef(new Animated.Value(0.35)).current;
 
   useEffect(() => {
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(anim, {
-          toValue: 0.8,
+          toValue: 0.85,
           duration: 750,
           useNativeDriver: true,
         }),
         Animated.timing(anim, {
-          toValue: 0.3,
+          toValue: 0.35,
           duration: 750,
           useNativeDriver: true,
         }),
@@ -44,7 +44,7 @@ export function SkeletonView({
           width: width as any,
           height: height as any,
           borderRadius,
-          backgroundColor: scheme.border || '#334155',
+          backgroundColor: tokens.bgElevated,
           opacity: anim,
         },
         style,
@@ -54,7 +54,7 @@ export function SkeletonView({
 }
 
 export function SkeletonCard({ count = 3 }: { count?: number }) {
-  const { scheme } = useAppTheme();
+  const { tokens } = useAppTheme();
   return (
     <View style={styles.cardListContainer}>
       {Array.from({ length: count }).map((_, i) => (
@@ -62,13 +62,10 @@ export function SkeletonCard({ count = 3 }: { count?: number }) {
           key={i}
           style={[
             styles.cardContainer,
-            { backgroundColor: scheme.surface, borderColor: scheme.border },
+            { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline },
           ]}
         >
-          {/* Flyer Header placeholder */}
           <SkeletonView height={140} borderRadius={8} style={{ marginBottom: 12 }} />
-
-          {/* Date & Title */}
           <View style={styles.cardBody}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
               <SkeletonView width={100} height={14} />
@@ -76,10 +73,8 @@ export function SkeletonCard({ count = 3 }: { count?: number }) {
             </View>
             <SkeletonView width="85%" height={20} style={{ marginBottom: 8 }} />
             <SkeletonView width="60%" height={14} style={{ marginBottom: 12 }} />
-
-            {/* Location & Perks Row */}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <SkeletonView width={24} height={24} borderRadius={12} />
+              <SkeletonView width={24} height={24} borderRadius={9999} />
               <SkeletonView width={120} height={14} />
             </View>
           </View>
@@ -90,7 +85,7 @@ export function SkeletonCard({ count = 3 }: { count?: number }) {
 }
 
 export function SkeletonRow({ count = 5 }: { count?: number }) {
-  const { scheme } = useAppTheme();
+  const { tokens } = useAppTheme();
   return (
     <View style={styles.rowListContainer}>
       {Array.from({ length: count }).map((_, i) => (
@@ -98,15 +93,15 @@ export function SkeletonRow({ count = 5 }: { count?: number }) {
           key={i}
           style={[
             styles.rowContainer,
-            { backgroundColor: scheme.surface, borderColor: scheme.border },
+            { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline },
           ]}
         >
-          <SkeletonView width={48} height={48} borderRadius={24} style={{ marginRight: 12 }} />
+          <SkeletonView width={48} height={48} borderRadius={9999} style={{ marginRight: 12 }} />
           <View style={{ flex: 1, gap: 6 }}>
             <SkeletonView width="65%" height={16} />
             <SkeletonView width="40%" height={12} />
           </View>
-          <SkeletonView width={70} height={32} borderRadius={16} />
+          <SkeletonView width={70} height={32} borderRadius={9999} />
         </View>
       ))}
     </View>
@@ -114,19 +109,19 @@ export function SkeletonRow({ count = 5 }: { count?: number }) {
 }
 
 export function SkeletonDetail() {
-  const { scheme } = useAppTheme();
+  const { tokens } = useAppTheme();
   return (
-    <View style={[styles.detailContainer, { backgroundColor: scheme.background }]}>
+    <View style={[styles.detailContainer, { backgroundColor: tokens.bgApp }]}>
       <SkeletonView height={220} borderRadius={0} style={{ marginBottom: 16 }} />
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
         <SkeletonView width={140} height={16} />
         <SkeletonView width="90%" height={26} />
         <View style={{ flexDirection: 'row', gap: 10, marginVertical: 8 }}>
-          <SkeletonView width={90} height={32} borderRadius={16} />
-          <SkeletonView width={90} height={32} borderRadius={16} />
+          <SkeletonView width={90} height={32} borderRadius={9999} />
+          <SkeletonView width={90} height={32} borderRadius={9999} />
         </View>
-        <SkeletonView width="100%" height={80} borderRadius={8} />
-        <SkeletonView width="100%" height={120} borderRadius={8} />
+        <SkeletonView width="100%" height={80} borderRadius={10} />
+        <SkeletonView width="100%" height={120} borderRadius={10} />
       </View>
     </View>
   );

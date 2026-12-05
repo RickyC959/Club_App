@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { apiClient } from '@/lib/api';
-import { Users, Globe, MessageSquare, Calendar, MapPin, ArrowRight, Shield, Flag } from 'lucide-react';
+import { Users, Globe, MessageSquare, Calendar, MapPin, ArrowRight, Shield, Flag, Check } from 'lucide-react';
 import { InstagramIcon } from '@/components/icons';
 import { Navbar } from '@/components/navbar';
 
@@ -69,30 +69,35 @@ export default async function ClubDetailPage({ params }: Props) {
   const events = await getClubEvents(club.hub.id, club.slug);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-20">
+    <div className="min-h-screen bg-app text-ink-primary pb-20">
       <Navbar />
 
       {/* Hero Banner */}
-      <div className="bg-gradient-to-b from-indigo-950/40 via-slate-900 to-slate-950 border-b border-slate-800/80 pt-12 pb-8 px-4">
+      <div className="bg-surface border-b border-hairline pt-12 pb-8 px-4">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-800 border-2 border-indigo-500/30 shadow-2xl shrink-0">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-elevated border border-hairline shrink-0">
             {club.avatar_url ? (
               <img src={club.avatar_url} alt={club.name} className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-slate-600">
+              <div className="w-full h-full flex items-center justify-center text-3xl font-semibold text-ink-secondary">
                 {club.name[0]}
               </div>
             )}
           </div>
 
           <div className="space-y-2 flex-1">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-xs">
-              <span>📍 {club.hub.name}</span>
-              {club.is_verified && <span className="text-indigo-400">✓ Verified</span>}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-elevated border border-hairline text-ink-secondary text-xs">
+              <MapPin className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.5} />
+              <span>{club.hub.name}</span>
+              {club.is_verified && (
+                <span className="inline-flex items-center gap-1 text-status-success font-medium">
+                  <Check className="w-3 h-3" strokeWidth={2} /> Verified
+                </span>
+              )}
             </div>
 
-            <h1 className="text-3xl font-extrabold text-white tracking-tight">{club.name}</h1>
-            <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">{club.description}</p>
+            <h1 className="text-3xl font-semibold text-ink-primary tracking-[-0.02em]">{club.name}</h1>
+            <p className="text-sm text-ink-secondary max-w-2xl leading-[1.5]">{club.description}</p>
 
             {/* Tags Strip */}
             {club.tags && club.tags.length > 0 && (
@@ -100,7 +105,7 @@ export default async function ClubDetailPage({ params }: Props) {
                 {club.tags.map((t: string) => (
                   <span
                     key={t}
-                    className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 text-slate-300"
+                    className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-elevated border border-hairline text-ink-secondary"
                   >
                     #{t}
                   </span>
@@ -115,7 +120,7 @@ export default async function ClubDetailPage({ params }: Props) {
                   href={club.social_links.instagram}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  className="p-2 rounded-lg bg-elevated hover:bg-app border border-hairline text-ink-secondary hover:text-ink-primary transition"
                 >
                   <InstagramIcon className="w-4 h-4" />
                 </a>
@@ -125,9 +130,9 @@ export default async function ClubDetailPage({ params }: Props) {
                   href={club.social_links.discord}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  className="p-2 rounded-lg bg-elevated hover:bg-app border border-hairline text-ink-secondary hover:text-ink-primary transition"
                 >
-                  <MessageSquare className="w-4 h-4" />
+                  <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
                 </a>
               )}
               {club.social_links?.website && (
@@ -135,9 +140,9 @@ export default async function ClubDetailPage({ params }: Props) {
                   href={club.social_links.website}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  className="p-2 rounded-lg bg-elevated hover:bg-app border border-hairline text-ink-secondary hover:text-ink-primary transition"
                 >
-                  <Globe className="w-4 h-4" />
+                  <Globe className="w-4 h-4" strokeWidth={1.5} />
                 </a>
               )}
             </div>
@@ -146,11 +151,11 @@ export default async function ClubDetailPage({ params }: Props) {
           <div className="shrink-0 flex flex-col items-center sm:items-end gap-1.5">
             <Link
               href="/login"
-              className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold text-white text-xs shadow-lg shadow-indigo-600/20 transition text-center"
+              className="px-5 py-2.5 rounded-lg bg-accent-primary hover:bg-accent-hover font-semibold text-accent-on-primary text-xs transition text-center"
             >
               + Follow Club
             </Link>
-            <p className="text-[10px] text-slate-400 text-center sm:text-right max-w-xs leading-tight">
+            <p className="text-[10px] text-ink-secondary text-center sm:text-right max-w-xs leading-tight">
               <strong>Continuous Updates:</strong> Following syncs scheduled events to your feed automatically. Unfollow anytime without fees.
             </p>
           </div>
@@ -159,13 +164,15 @@ export default async function ClubDetailPage({ params }: Props) {
 
       {/* Events List */}
       <main className="max-w-5xl mx-auto px-4 py-10">
-        <h2 className="text-xl font-bold tracking-tight mb-6">Upcoming Events ({events.length})</h2>
+        <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink-primary mb-6 tabular-nums">
+          Upcoming Events ({events.length})
+        </h2>
 
         {events.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-slate-800 bg-slate-900/40">
-            <Calendar className="w-12 h-12 text-slate-700 mx-auto mb-3" />
-            <h3 className="text-sm font-semibold text-slate-300">No Upcoming Events</h3>
-            <p className="text-xs text-slate-500 mt-1">Check back later or follow this club for announcements.</p>
+          <div className="p-12 text-center rounded-xl border border-hairline bg-surface">
+            <Calendar className="w-10 h-10 text-ink-muted mx-auto mb-3" strokeWidth={1.5} />
+            <h3 className="text-sm font-semibold text-ink-primary">No Upcoming Events</h3>
+            <p className="text-xs text-ink-secondary mt-1">Check back later or follow this club for announcements.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -175,35 +182,35 @@ export default async function ClubDetailPage({ params }: Props) {
                 <Link
                   key={ev.id}
                   href={`/e/${ev.id}`}
-                  className="group p-4 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-900 hover:border-slate-700 transition flex gap-4"
+                  className="group p-4 rounded-xl border border-hairline bg-surface hover:border-accent-primary transition flex gap-4"
                 >
-                  <div className="w-20 h-24 rounded-lg overflow-hidden bg-slate-800 shrink-0 relative">
+                  <div className="w-20 h-24 rounded-lg overflow-hidden bg-elevated border border-hairline shrink-0 relative">
                     {ev.flyer_image_url ? (
-                      <img src={ev.flyer_image_url} alt={ev.title} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                      <img src={ev.flyer_image_url} alt={ev.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-600">
-                        <Calendar className="w-6 h-6" />
+                      <div className="w-full h-full flex items-center justify-center text-ink-muted">
+                        <Calendar className="w-6 h-6" strokeWidth={1.5} />
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <p className="text-xs font-semibold text-indigo-400">
+                      <p className="text-xs font-semibold text-accent-primary tabular-nums">
                         {dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} • {dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                       </p>
-                      <h3 className="font-bold text-white text-sm truncate mt-0.5 group-hover:text-indigo-300 transition">
+                      <h3 className="font-semibold text-ink-primary text-sm truncate mt-0.5 group-hover:text-accent-primary transition">
                         {ev.title}
                       </h3>
-                      <p className="text-xs text-slate-400 truncate flex items-center gap-1 mt-1">
-                        <MapPin className="w-3.5 h-3.5 shrink-0" /> {ev.location_name}
+                      <p className="text-xs text-ink-secondary truncate flex items-center gap-1 mt-1">
+                        <MapPin className="w-3.5 h-3.5 text-ink-muted shrink-0" strokeWidth={1.5} /> {ev.location_name}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-800/80">
+                    <div className="flex items-center justify-between text-xs text-ink-secondary pt-2 border-t border-hairline tabular-nums">
                       <span>{ev.going_count || 0} attending</span>
-                      <span className="inline-flex items-center gap-1 text-indigo-400 font-semibold group-hover:translate-x-0.5 transition">
-                        Details <ArrowRight className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 text-accent-primary font-semibold group-hover:translate-x-0.5 transition">
+                        Details <ArrowRight className="w-3 h-3" strokeWidth={1.5} />
                       </span>
                     </div>
                   </div>
@@ -214,17 +221,17 @@ export default async function ClubDetailPage({ params }: Props) {
         )}
 
         {/* UGC Safety & Moderation Reporting (Apple Guideline 1.2 Compliance) */}
-        <div className="pt-8 mt-12 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="pt-8 mt-12 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-ink-secondary">
           <span className="flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-blue-400" />
+            <Shield className="w-3.5 h-3.5 text-accent-primary" strokeWidth={1.5} />
             ClubHub Campus Guidelines & Safety Enforced
           </span>
           <a
             href={`mailto:safety@clubhub.app?subject=Report%20Club%20${encodeURIComponent(club.slug)}&body=Club%20Name:%20${encodeURIComponent(club.name)}%0AClub%20Slug:%20${club.slug}%0A%0APlease%20describe%20the%20safety%20or%20content%20violation:`}
-            className="inline-flex items-center gap-1.5 text-slate-400 hover:text-red-400 transition"
+            className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-status-destructive transition"
             title="Report this club profile or its content to safety team"
           >
-            <Flag className="w-3.5 h-3.5 text-slate-400" />
+            <Flag className="w-3.5 h-3.5" strokeWidth={1.5} />
             Report Club
           </a>
         </div>

@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  ActivityIndicator,
   Modal,
   ScrollView,
   useWindowDimensions,
@@ -20,7 +19,6 @@ import { getAppSettings } from '../../lib/storage';
 import { useAppTheme } from '../../lib/theme-context';
 import { SkeletonCard } from '../../components/skeleton';
 import {
-  DayCell,
   formatDateKey,
   isSameDay,
   MONTH_NAMES,
@@ -34,25 +32,16 @@ import {
 export default function CalendarScreen() {
   const router = useRouter();
   const { user, managedClubs } = useAuth();
-  const { scheme, accentColor } = useAppTheme();
-  const primaryColor = accentColor || scheme.primary;
+  const { tokens } = useAppTheme();
 
-  // Mode: All Followed vs My Schedule
   const [mode, setMode] = useState<'my_schedule' | 'all_followed'>('all_followed');
-
-  // Active View: agenda | week | month
   const [calendarView, setCalendarView] = useState<'agenda' | 'week' | 'month'>('agenda');
-
-  // Selected date anchor
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Quick-Triage Bottom Sheet State
   const [triageEvent, setTriageEvent] = useState<any>(null);
 
-  // Tablet Viewport
   const { width: windowWidth } = useWindowDimensions();
   const isTablet = windowWidth >= 768;
 
@@ -81,13 +70,9 @@ export default function CalendarScreen() {
     async function initSettings() {
       try {
         const s = await getAppSettings();
-        if (s.defaultView) {
-          setCalendarView(s.defaultView);
-        }
-        if (s.defaultFilter) {
-          setMode(s.defaultFilter);
-        }
-      } catch (err) {
+        if (s.defaultView) setCalendarView(s.defaultView);
+        if (s.defaultFilter) setMode(s.defaultFilter);
+      } catch {
         // use defaults
       }
     }
@@ -116,24 +101,16 @@ export default function CalendarScreen() {
   };
 
   const isOfficer = managedClubs && managedClubs.length > 0;
-
-  // Group events by YYYY-MM-DD
   const eventsByDate = useMemo(() => groupEventsByDate(events), [events]);
-
-  // Week cells for the selected week
   const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
-
-  // Month grid for the selected month
   const monthMatrix = useMemo(
     () => getMonthMatrix(selectedDate.getFullYear(), selectedDate.getMonth()),
     [selectedDate]
   );
 
-  // Selected day's events
   const selectedDateKey = formatDateKey(selectedDate);
   const selectedDayEvents = eventsByDate[selectedDateKey] || [];
 
-  // Helper navigation for Week View
   const handlePrevWeek = () => {
     const prev = new Date(selectedDate);
     prev.setDate(selectedDate.getDate() - 7);
@@ -146,15 +123,12 @@ export default function CalendarScreen() {
     setSelectedDate(next);
   };
 
-  // Helper navigation for Month View
   const handlePrevMonth = () => {
-    const prev = new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1);
-    setSelectedDate(prev);
+    setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1));
   };
 
   const handleNextMonth = () => {
-    const next = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1);
-    setSelectedDate(next);
+    setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1));
   };
 
   const handleJumpToToday = () => {
@@ -163,15 +137,20 @@ export default function CalendarScreen() {
 
   const isSelectedToday = isSameDay(selectedDate, new Date());
 
-  // Render Event Card
   const renderEventCard = (item: any) => {
     const startDate = new Date(item.start_time);
-    const isConfirmed =
-      item.user_state?.rsvp_status === 'going' ||
-      item.user_state?.rsvp_status === 'interested';
+    const rsvp = item.user_state?.rsvp_status;
+    const isConfirmed = rsvp === 'going' || rsvp === 'interested';
 
     const coHosts = [item.primary_club, ...(item.co_hosts || [])].filter(Boolean);
     const coHostLabel = formatCoHostLabel(coHosts);
+
+    const dotColor =
+      rsvp === 'going'
+        ? tokens.statusSuccess
+        : rsvp === 'interested'
+        ? tokens.statusWarning
+        : tokens.textMuted;
 
     return (
       <TouchableOpacity
@@ -179,64 +158,71 @@ export default function CalendarScreen() {
         style={[
           styles.eventCard,
           {
-            backgroundColor: scheme.surface,
-            borderColor: isConfirmed ? primaryColor : scheme.border,
+            backgroundColor: tokens.bgSurface,
+            borderColor: isConfirmed ? tokens.accentPrimary : tokens.borderHairline,
           },
         ]}
         onPress={() => router.push(`/event/${item.id}`)}
         onLongPress={() => setTriageEvent(item)}
         activeOpacity={0.8}
       >
-        {/* Time Strip */}
-        <View style={[styles.timeColumn, { borderRightColor: scheme.border }]}>
-          <Text style={[styles.timeText, { color: primaryColor }]}>
+        <View style={[styles.timeColumn, { borderRightColor: tokens.borderHairline }]}>
+          <Text style={[styles.timeText, { color: tokens.accentPrimary }]}>
             {startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
           </Text>
-          <View
-            style={[
-              styles.statusDot,
-              item.user_state?.rsvp_status === 'going' && styles.statusDotGoing,
-              item.user_state?.rsvp_status === 'interested' && styles.statusDotInterested,
-            ]}
-          />
+          <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
         </View>
 
-        {/* Card Content */}
         <View style={styles.cardContent}>
           <View style={styles.cardHeaderRow}>
-            <Text style={[styles.clubName, { color: scheme.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.clubName, { color: tokens.textSecondary }]} numberOfLines={1}>
               {coHostLabel || item.primary_club?.name}
             </Text>
-            {item.user_state?.rsvp_status && item.user_state.rsvp_status !== 'none' && (
+            {rsvp && rsvp !== 'none' && (
               <View
                 style={[
                   styles.rsvpBadge,
-                  item.user_state.rsvp_status === 'going'
-                    ? styles.rsvpBadgeGoing
-                    : styles.rsvpBadgeInterested,
+                  {
+                    backgroundColor:
+                      rsvp === 'going' ? tokens.statusSuccessTint : tokens.statusWarningTint,
+                  },
                 ]}
               >
-                <Text style={styles.rsvpBadgeText}>{item.user_state.rsvp_status}</Text>
+                <Text
+                  style={[
+                    styles.rsvpBadgeText,
+                    { color: rsvp === 'going' ? tokens.statusSuccess : tokens.statusWarning },
+                  ]}
+                >
+                  {rsvp}
+                </Text>
               </View>
             )}
           </View>
 
-          <Text style={[styles.eventTitle, { color: scheme.text }]} numberOfLines={2}>
+          <Text style={[styles.eventTitle, { color: tokens.textPrimary }]} numberOfLines={2}>
             {item.title}
           </Text>
 
           <View style={styles.cardFooter}>
-            <Text style={[styles.locationText, { color: scheme.textSecondary }]} numberOfLines={1}>
-              📍 {item.location_name}
-            </Text>
-            <Text style={[styles.attendeesText, { color: primaryColor }]}>👥 {item.going_count || 0}</Text>
+            <View style={styles.metaInline}>
+              <Ionicons name="location-outline" size={12} color={tokens.textMuted} />
+              <Text style={[styles.locationText, { color: tokens.textSecondary }]} numberOfLines={1}>
+                {item.location_name}
+              </Text>
+            </View>
+            <View style={styles.metaInline}>
+              <Ionicons name="people-outline" size={12} color={tokens.textSecondary} />
+              <Text style={[styles.attendeesText, { color: tokens.textSecondary }]}>
+                {item.going_count || 0}
+              </Text>
+            </View>
           </View>
         </View>
       </TouchableOpacity>
     );
   };
 
-  // Render indicator dots for a day
   const renderDotsForDate = (dateKey: string) => {
     const dayEvts = eventsByDate[dateKey];
     if (!dayEvts || dayEvts.length === 0) return null;
@@ -249,384 +235,433 @@ export default function CalendarScreen() {
 
     return (
       <View style={styles.dotsRow}>
-        {hasGoing && <View style={[styles.microDot, { backgroundColor: '#10B981' }]} />}
-        {hasInterested && <View style={[styles.microDot, { backgroundColor: '#F59E0B' }]} />}
-        {hasOther && <View style={[styles.microDot, { backgroundColor: primaryColor }]} />}
+        {hasGoing && <View style={[styles.microDot, { backgroundColor: tokens.statusSuccess }]} />}
+        {hasInterested && <View style={[styles.microDot, { backgroundColor: tokens.statusWarning }]} />}
+        {hasOther && <View style={[styles.microDot, { backgroundColor: tokens.accentPrimary }]} />}
       </View>
     );
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: scheme.background }]}>
+    <View style={[styles.container, { backgroundColor: tokens.bgApp }]}>
       <View style={[styles.innerWrapper, isTablet && styles.innerWrapperTablet]}>
-        {/* Top Header Bar */}
         <View style={styles.header}>
-        {/* Hub Switcher Pill */}
-        <TouchableOpacity style={[styles.hubPill, { backgroundColor: scheme.surface, borderColor: scheme.border }]} activeOpacity={0.7}>
-          <Text style={[styles.hubPillText, { color: scheme.text }]}>BU (Boston Univ) ▾</Text>
-        </TouchableOpacity>
-
-        {/* Contextual Officer + Button */}
-        {isOfficer && (
           <TouchableOpacity
-            style={[styles.createBtn, { backgroundColor: primaryColor }]}
-            onPress={() => router.push('/create-event')}
+            style={[styles.hubPill, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
             activeOpacity={0.7}
+            onPress={() => router.push('/(tabs)/profile')}
           >
-            <Ionicons name="add" size={18} color="#FFFFFF" />
-            <Text style={styles.createBtnText}>Event</Text>
+            <Text style={[styles.hubPillText, { color: tokens.textPrimary }]}>BU (Boston Univ)</Text>
+            <Ionicons name="chevron-down" size={14} color={tokens.textSecondary} />
           </TouchableOpacity>
-        )}
-      </View>
 
-      {/* Filter Segmented Control: All Followed vs My Schedule */}
-      <View style={[styles.segmentedContainer, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
-        <TouchableOpacity
-          style={[styles.segmentBtn, mode === 'all_followed' && [styles.segmentBtnActive, { backgroundColor: primaryColor }]]}
-          onPress={() => setMode('all_followed')}
-        >
-          <Text style={[styles.segmentText, { color: scheme.textSecondary }, mode === 'all_followed' && styles.segmentTextActive]}>
-            All Followed Clubs
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.segmentBtn, mode === 'my_schedule' && [styles.segmentBtnActive, { backgroundColor: primaryColor }]]}
-          onPress={() => setMode('my_schedule')}
-        >
-          <Text style={[styles.segmentText, { color: scheme.textSecondary }, mode === 'my_schedule' && styles.segmentTextActive]}>
-            My Schedule
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 3-Way View Switcher: Agenda | Week | Month */}
-      <View style={[styles.viewSwitcherBar, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
-        <TouchableOpacity
-          style={[styles.viewTab, calendarView === 'agenda' && [styles.viewTabActive, { backgroundColor: `${primaryColor}25` }]]}
-          onPress={() => setCalendarView('agenda')}
-        >
-          <Ionicons
-            name="list"
-            size={15}
-            color={calendarView === 'agenda' ? primaryColor : scheme.textSecondary}
-          />
-          <Text style={[styles.viewTabText, { color: scheme.textSecondary }, calendarView === 'agenda' && [styles.viewTabTextActive, { color: primaryColor }]]}>
-            Agenda
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.viewTab, calendarView === 'week' && [styles.viewTabActive, { backgroundColor: `${primaryColor}25` }]]}
-          onPress={() => setCalendarView('week')}
-        >
-          <Ionicons
-            name="calendar-outline"
-            size={15}
-            color={calendarView === 'week' ? primaryColor : scheme.textSecondary}
-          />
-          <Text style={[styles.viewTabText, { color: scheme.textSecondary }, calendarView === 'week' && [styles.viewTabTextActive, { color: primaryColor }]]}>
-            Week
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.viewTab, calendarView === 'month' && [styles.viewTabActive, { backgroundColor: `${primaryColor}25` }]]}
-          onPress={() => setCalendarView('month')}
-        >
-          <Ionicons
-            name="grid-outline"
-            size={15}
-            color={calendarView === 'month' ? primaryColor : scheme.textSecondary}
-          />
-          <Text style={[styles.viewTabText, { color: scheme.textSecondary }, calendarView === 'month' && [styles.viewTabTextActive, { color: primaryColor }]]}>
-            Month
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <SkeletonCard count={3} />
-      ) : (
-        <>
-          {/* VIEW 1: AGENDA (Continuous chronological list) */}
-          {calendarView === 'agenda' && (
-            events.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="calendar-outline" size={48} color={scheme.textMuted} />
-                <Text style={[styles.emptyTitle, { color: scheme.text }]}>
-                  {mode === 'my_schedule' ? 'No RSVPs Yet' : 'No Events Found'}
-                </Text>
-                <Text style={[styles.emptySubtitle, { color: scheme.textSecondary }]}>
-                  {mode === 'my_schedule'
-                    ? 'Switch to All Followed or Discover to RSVP to events.'
-                    : 'Follow active clubs in the Discover tab to fill your calendar.'}
-                </Text>
-                <TouchableOpacity
-                  style={[styles.discoverBtn, { backgroundColor: primaryColor }]}
-                  onPress={() => router.push('/(tabs)/discover')}
-                >
-                  <Text style={styles.discoverBtnText}>Explore Discover Feed</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <FlatList
-                data={events}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.agendaList}
-                renderItem={({ item }) => renderEventCard(item)}
-                initialNumToRender={8}
-                maxToRenderPerBatch={10}
-                windowSize={5}
-                removeClippedSubviews={Platform.OS === 'android'}
-              />
-            )
+          {isOfficer && (
+            <TouchableOpacity
+              style={[styles.createBtn, { backgroundColor: tokens.accentPrimary }]}
+              onPress={() => router.push('/create-event')}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="add" size={17} color={tokens.accentOnPrimary} />
+              <Text style={[styles.createBtnText, { color: tokens.accentOnPrimary }]}>Event</Text>
+            </TouchableOpacity>
           )}
+        </View>
 
-          {/* VIEW 2: WEEK VIEW */}
-          {calendarView === 'week' && (
-            <View style={styles.viewWrapper}>
-              {/* Week Navigation Header */}
-              <View style={[styles.navBar, { borderBottomColor: scheme.border }]}>
-                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handlePrevWeek}>
-                  <Ionicons name="chevron-back" size={20} color={scheme.text} />
-                </TouchableOpacity>
-
-                <View style={styles.navCenter}>
-                  <Text style={[styles.navTitleText, { color: scheme.text }]}>{formatWeekRange(weekDates)}</Text>
-                  {!isSelectedToday && (
-                    <TouchableOpacity style={[styles.todayPill, { borderColor: primaryColor, backgroundColor: `${primaryColor}20` }]} onPress={handleJumpToToday}>
-                      <Text style={[styles.todayPillText, { color: primaryColor }]}>Today</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handleNextWeek}>
-                  <Ionicons name="chevron-forward" size={20} color={scheme.text} />
-                </TouchableOpacity>
-              </View>
-
-              {/* 7-Day Week Strip */}
-              <View style={[styles.weekStrip, { borderBottomColor: scheme.border }]}>
-                {weekDates.map((day) => {
-                  const isSelected = isSameDay(day.date, selectedDate);
-                  return (
-                    <TouchableOpacity
-                      key={day.dateKey}
-                      style={[
-                        styles.dayItem,
-                        isSelected && [styles.dayItemActive, { backgroundColor: primaryColor }],
-                        day.isToday && !isSelected && [styles.dayItemToday, { borderColor: primaryColor, backgroundColor: `${primaryColor}15` }],
-                      ]}
-                      onPress={() => setSelectedDate(day.date)}
-                    >
-                      <Text
-                        style={[
-                          styles.dayLabel,
-                          { color: scheme.textMuted },
-                          isSelected && styles.dayLabelActive,
-                          day.isToday && !isSelected && { color: primaryColor },
-                        ]}
-                      >
-                        {day.dayName}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.dayNumber,
-                          { color: scheme.text },
-                          isSelected && styles.dayNumberActive,
-                          day.isToday && !isSelected && { color: primaryColor },
-                        ]}
-                      >
-                        {day.dayNumber}
-                      </Text>
-                      {/* Indicator Dots */}
-                      {renderDotsForDate(day.dateKey)}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* Day Event List for Selected Day */}
-              <ScrollView contentContainerStyle={styles.dayInspectorContent}>
-                <View style={styles.inspectorHeader}>
-                  <Text style={[styles.inspectorDateText, { color: scheme.text }]}>
-                    {selectedDate.toLocaleDateString(undefined, {
-                      weekday: 'long',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </Text>
-                  <Text style={[styles.inspectorCountText, { color: scheme.textSecondary }]}>
-                    {selectedDayEvents.length}{' '}
-                    {selectedDayEvents.length === 1 ? 'event' : 'events'}
-                  </Text>
-                </View>
-
-                {selectedDayEvents.length === 0 ? (
-                  <View style={[styles.dayEmptyBox, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
-                    <Ionicons name="sunny-outline" size={32} color={scheme.textMuted} />
-                    <Text style={[styles.dayEmptyTitle, { color: scheme.text }]}>No events on this day</Text>
-                    <Text style={[styles.dayEmptySubtitle, { color: scheme.textSecondary }]}>
-                      {mode === 'my_schedule'
-                        ? 'You haven’t RSVP’d to any events for this date.'
-                        : 'No events scheduled by your followed clubs.'}
-                    </Text>
-                  </View>
-                ) : (
-                  selectedDayEvents.map((ev) => renderEventCard(ev))
-                )}
-              </ScrollView>
-            </View>
-          )}
-
-          {/* VIEW 3: MONTH VIEW */}
-          {calendarView === 'month' && (
-            <ScrollView contentContainerStyle={styles.monthScrollContent}>
-              {/* Month Navigation Header */}
-              <View style={[styles.navBar, { borderBottomColor: scheme.border }]}>
-                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handlePrevMonth}>
-                  <Ionicons name="chevron-back" size={20} color={scheme.text} />
-                </TouchableOpacity>
-
-                <View style={styles.navCenter}>
-                  <Text style={[styles.navTitleText, { color: scheme.text }]}>
-                    {MONTH_NAMES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-                  </Text>
-                  {!isSelectedToday && (
-                    <TouchableOpacity style={[styles.todayPill, { borderColor: primaryColor, backgroundColor: `${primaryColor}20` }]} onPress={handleJumpToToday}>
-                      <Text style={[styles.todayPillText, { color: primaryColor }]}>Today</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                <TouchableOpacity style={[styles.navArrowBtn, { backgroundColor: scheme.surface }]} onPress={handleNextMonth}>
-                  <Ionicons name="chevron-forward" size={20} color={scheme.text} />
-                </TouchableOpacity>
-              </View>
-
-              {/* Days of Week Row */}
-              <View style={[styles.monthHeaderRow, { borderBottomColor: scheme.border }]}>
-                {DAYS_OF_WEEK.map((d) => (
-                  <Text key={d} style={[styles.monthHeaderCell, { color: scheme.textMuted }]}>
-                    {d}
-                  </Text>
-                ))}
-              </View>
-
-              {/* Month Grid */}
-              <View style={[styles.monthGrid, { borderBottomColor: scheme.border }]}>
-                {monthMatrix.map((cell) => {
-                  const isSelected = isSameDay(cell.date, selectedDate);
-                  return (
-                    <TouchableOpacity
-                      key={cell.dateKey}
-                      style={[
-                        styles.monthCell,
-                        isSelected && [styles.monthCellSelected, { backgroundColor: primaryColor }],
-                        cell.isToday && !isSelected && [styles.monthCellToday, { borderColor: primaryColor, backgroundColor: `${primaryColor}15` }],
-                      ]}
-                      onPress={() => setSelectedDate(cell.date)}
-                      activeOpacity={0.7}
-                    >
-                      <Text
-                        style={[
-                          styles.monthCellText,
-                          { color: scheme.text },
-                          !cell.isCurrentMonth && { color: scheme.textMuted },
-                          cell.isToday && !isSelected && { color: primaryColor, fontWeight: '800' },
-                          isSelected && styles.monthCellTextSelected,
-                        ]}
-                      >
-                        {cell.dayNumber}
-                      </Text>
-                      {/* Dots */}
-                      {renderDotsForDate(cell.dateKey)}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* Selected Day Inspector */}
-              <View style={styles.dayInspectorContainer}>
-                <View style={styles.inspectorHeader}>
-                  <Text style={[styles.inspectorDateText, { color: scheme.text }]}>
-                    {selectedDate.toLocaleDateString(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </Text>
-                  <Text style={[styles.inspectorCountText, { color: scheme.textSecondary }]}>
-                    {selectedDayEvents.length}{' '}
-                    {selectedDayEvents.length === 1 ? 'event' : 'events'}
-                  </Text>
-                </View>
-
-                {selectedDayEvents.length === 0 ? (
-                  <View style={[styles.dayEmptyBox, { backgroundColor: scheme.surface, borderColor: scheme.border }]}>
-                    <Text style={[styles.dayEmptyTitle, { color: scheme.text }]}>No events on this date</Text>
-                    <Text style={[styles.dayEmptySubtitle, { color: scheme.textSecondary }]}>
-                      {mode === 'my_schedule'
-                        ? 'No saved RSVPs on this date.'
-                        : 'No followed club events on this date.'}
-                    </Text>
-                  </View>
-                ) : (
-                  selectedDayEvents.map((ev) => renderEventCard(ev))
-                )}
-              </View>
-            </ScrollView>
-          )}
-        </>
-      )}
-
-      {/* Quick-Triage Bottom Sheet Modal */}
-      {triageEvent && (
-        <Modal transparent animationType="slide" visible={!!triageEvent}>
+        <View style={[styles.segmentedContainer, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline }]}>
           <TouchableOpacity
-            style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}
-            activeOpacity={1}
-            onPress={() => setTriageEvent(null)}
+            style={[styles.segmentBtn, mode === 'all_followed' && { backgroundColor: tokens.accentPrimary }]}
+            onPress={() => setMode('all_followed')}
           >
-            <View style={[styles.bottomSheet, { backgroundColor: scheme.surface, borderColor: scheme.border }, isTablet && styles.bottomSheetTablet]}>
-              <View style={[styles.sheetHandle, { backgroundColor: scheme.border }]} />
-              <Text style={[styles.sheetTitle, { color: scheme.text }]} numberOfLines={1}>
-                {triageEvent.title}
-              </Text>
-              <Text style={[styles.sheetSubtitle, { color: scheme.textSecondary }]}>
-                {triageEvent.primary_club?.name} • Quick Calendar Triage
-              </Text>
-
-              <View style={styles.sheetActions}>
-                <TouchableOpacity
-                  style={[styles.triageBtn, styles.triageBtnGoing]}
-                  onPress={() => handleUpdateRsvp(triageEvent.id, 'going')}
-                >
-                  <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.triageBtnText}>Going</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.triageBtn, { backgroundColor: primaryColor }]}
-                  onPress={() => handleUpdateRsvp(triageEvent.id, 'interested')}
-                >
-                  <Ionicons name="star" size={18} color="#FFFFFF" />
-                  <Text style={styles.triageBtnText}>Interested</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.triageBtn, { backgroundColor: scheme.border }]}
-                  onPress={() => handleUpdateRsvp(triageEvent.id, 'none', true)}
-                >
-                  <Ionicons name="eye-off" size={18} color={scheme.textSecondary} />
-                  <Text style={[styles.triageBtnTextHide, { color: scheme.textSecondary }]}>Hide from Calendar</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            <Text
+              style={[
+                styles.segmentText,
+                { color: mode === 'all_followed' ? tokens.accentOnPrimary : tokens.textSecondary },
+                mode === 'all_followed' && styles.segmentTextActive,
+              ]}
+            >
+              All Followed Clubs
+            </Text>
           </TouchableOpacity>
-        </Modal>
-      )}
+
+          <TouchableOpacity
+            style={[styles.segmentBtn, mode === 'my_schedule' && { backgroundColor: tokens.accentPrimary }]}
+            onPress={() => setMode('my_schedule')}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                { color: mode === 'my_schedule' ? tokens.accentOnPrimary : tokens.textSecondary },
+                mode === 'my_schedule' && styles.segmentTextActive,
+              ]}
+            >
+              My Schedule
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.viewSwitcherBar, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+          <TouchableOpacity
+            style={[styles.viewTab, calendarView === 'agenda' && { backgroundColor: tokens.accentSoftTint }]}
+            onPress={() => setCalendarView('agenda')}
+          >
+            <Ionicons
+              name="list-outline"
+              size={15}
+              color={calendarView === 'agenda' ? tokens.accentPrimary : tokens.textSecondary}
+            />
+            <Text
+              style={[
+                styles.viewTabText,
+                { color: calendarView === 'agenda' ? tokens.accentPrimary : tokens.textSecondary },
+                calendarView === 'agenda' && styles.viewTabTextActive,
+              ]}
+            >
+              Agenda
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.viewTab, calendarView === 'week' && { backgroundColor: tokens.accentSoftTint }]}
+            onPress={() => setCalendarView('week')}
+          >
+            <Ionicons
+              name="calendar-outline"
+              size={15}
+              color={calendarView === 'week' ? tokens.accentPrimary : tokens.textSecondary}
+            />
+            <Text
+              style={[
+                styles.viewTabText,
+                { color: calendarView === 'week' ? tokens.accentPrimary : tokens.textSecondary },
+                calendarView === 'week' && styles.viewTabTextActive,
+              ]}
+            >
+              Week
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.viewTab, calendarView === 'month' && { backgroundColor: tokens.accentSoftTint }]}
+            onPress={() => setCalendarView('month')}
+          >
+            <Ionicons
+              name="grid-outline"
+              size={15}
+              color={calendarView === 'month' ? tokens.accentPrimary : tokens.textSecondary}
+            />
+            <Text
+              style={[
+                styles.viewTabText,
+                { color: calendarView === 'month' ? tokens.accentPrimary : tokens.textSecondary },
+                calendarView === 'month' && styles.viewTabTextActive,
+              ]}
+            >
+              Month
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {loading ? (
+          <SkeletonCard count={3} />
+        ) : (
+          <>
+            {calendarView === 'agenda' && (
+              events.length === 0 ? (
+                <View style={styles.emptyContainer}>
+                  <Ionicons name="calendar-outline" size={44} color={tokens.textMuted} />
+                  <Text style={[styles.emptyTitle, { color: tokens.textPrimary }]}>
+                    {mode === 'my_schedule' ? 'No RSVPs Yet' : 'No Events Found'}
+                  </Text>
+                  <Text style={[styles.emptySubtitle, { color: tokens.textSecondary }]}>
+                    {mode === 'my_schedule'
+                      ? 'Switch to All Followed or Discover to RSVP to events.'
+                      : 'Follow active clubs in the Discover tab to fill your calendar.'}
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.discoverBtn, { backgroundColor: tokens.accentPrimary }]}
+                    onPress={() => router.push('/(tabs)/discover')}
+                  >
+                    <Text style={[styles.discoverBtnText, { color: tokens.accentOnPrimary }]}>Explore Discover Feed</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <FlatList
+                  data={events}
+                  keyExtractor={(item) => item.id}
+                  contentContainerStyle={styles.agendaList}
+                  renderItem={({ item }) => renderEventCard(item)}
+                  initialNumToRender={8}
+                  maxToRenderPerBatch={10}
+                  windowSize={5}
+                  removeClippedSubviews={Platform.OS === 'android'}
+                />
+              )
+            )}
+
+            {calendarView === 'week' && (
+              <View style={styles.viewWrapper}>
+                <View style={[styles.navBar, { borderBottomColor: tokens.borderHairline }]}>
+                  <TouchableOpacity
+                    style={[styles.navArrowBtn, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
+                    onPress={handlePrevWeek}
+                  >
+                    <Ionicons name="chevron-back" size={18} color={tokens.textPrimary} />
+                  </TouchableOpacity>
+
+                  <View style={styles.navCenter}>
+                    <Text style={[styles.navTitleText, { color: tokens.textPrimary }]}>{formatWeekRange(weekDates)}</Text>
+                    {!isSelectedToday && (
+                      <TouchableOpacity
+                        style={[styles.todayPill, { borderColor: tokens.accentPrimary, backgroundColor: tokens.accentSoftTint }]}
+                        onPress={handleJumpToToday}
+                      >
+                        <Text style={[styles.todayPillText, { color: tokens.accentPrimary }]}>Today</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  <TouchableOpacity
+                    style={[styles.navArrowBtn, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
+                    onPress={handleNextWeek}
+                  >
+                    <Ionicons name="chevron-forward" size={18} color={tokens.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+
+                <View style={[styles.weekStrip, { borderBottomColor: tokens.borderHairline }]}>
+                  {weekDates.map((day) => {
+                    const isSelected = isSameDay(day.date, selectedDate);
+                    return (
+                      <TouchableOpacity
+                        key={day.dateKey}
+                        style={[
+                          styles.dayItem,
+                          isSelected && { backgroundColor: tokens.accentPrimary },
+                          day.isToday && !isSelected && {
+                            borderWidth: 1,
+                            borderColor: tokens.accentPrimary,
+                            backgroundColor: tokens.accentSoftTint,
+                          },
+                        ]}
+                        onPress={() => setSelectedDate(day.date)}
+                      >
+                        <Text
+                          style={[
+                            styles.dayLabel,
+                            { color: isSelected ? tokens.accentOnPrimary : day.isToday ? tokens.accentPrimary : tokens.textSecondary },
+                          ]}
+                        >
+                          {day.dayName}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.dayNumber,
+                            { color: isSelected ? tokens.accentOnPrimary : day.isToday ? tokens.accentPrimary : tokens.textPrimary },
+                          ]}
+                        >
+                          {day.dayNumber}
+                        </Text>
+                        {renderDotsForDate(day.dateKey)}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <ScrollView contentContainerStyle={styles.dayInspectorContent}>
+                  <View style={styles.inspectorHeader}>
+                    <Text style={[styles.inspectorDateText, { color: tokens.textPrimary }]}>
+                      {selectedDate.toLocaleDateString(undefined, {
+                        weekday: 'long',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </Text>
+                    <Text style={[styles.inspectorCountText, { color: tokens.textSecondary }]}>
+                      {selectedDayEvents.length} {selectedDayEvents.length === 1 ? 'event' : 'events'}
+                    </Text>
+                  </View>
+
+                  {selectedDayEvents.length === 0 ? (
+                    <View style={[styles.dayEmptyBox, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+                      <Ionicons name="sunny-outline" size={32} color={tokens.textMuted} />
+                      <Text style={[styles.dayEmptyTitle, { color: tokens.textPrimary }]}>No events on this day</Text>
+                      <Text style={[styles.dayEmptySubtitle, { color: tokens.textSecondary }]}>
+                        {mode === 'my_schedule'
+                          ? 'You haven’t RSVP’d to any events for this date.'
+                          : 'No events scheduled by your followed clubs.'}
+                      </Text>
+                    </View>
+                  ) : (
+                    selectedDayEvents.map((ev) => renderEventCard(ev))
+                  )}
+                </ScrollView>
+              </View>
+            )}
+
+            {calendarView === 'month' && (
+              <ScrollView contentContainerStyle={styles.monthScrollContent}>
+                <View style={[styles.navBar, { borderBottomColor: tokens.borderHairline }]}>
+                  <TouchableOpacity
+                    style={[styles.navArrowBtn, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
+                    onPress={handlePrevMonth}
+                  >
+                    <Ionicons name="chevron-back" size={18} color={tokens.textPrimary} />
+                  </TouchableOpacity>
+
+                  <View style={styles.navCenter}>
+                    <Text style={[styles.navTitleText, { color: tokens.textPrimary }]}>
+                      {MONTH_NAMES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+                    </Text>
+                    {!isSelectedToday && (
+                      <TouchableOpacity
+                        style={[styles.todayPill, { borderColor: tokens.accentPrimary, backgroundColor: tokens.accentSoftTint }]}
+                        onPress={handleJumpToToday}
+                      >
+                        <Text style={[styles.todayPillText, { color: tokens.accentPrimary }]}>Today</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  <TouchableOpacity
+                    style={[styles.navArrowBtn, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
+                    onPress={handleNextMonth}
+                  >
+                    <Ionicons name="chevron-forward" size={18} color={tokens.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+
+                <View style={[styles.monthHeaderRow, { borderBottomColor: tokens.borderHairline }]}>
+                  {DAYS_OF_WEEK.map((d) => (
+                    <Text key={d} style={[styles.monthHeaderCell, { color: tokens.textSecondary }]}>
+                      {d}
+                    </Text>
+                  ))}
+                </View>
+
+                <View style={[styles.monthGrid, { borderBottomColor: tokens.borderHairline }]}>
+                  {monthMatrix.map((cell) => {
+                    const isSelected = isSameDay(cell.date, selectedDate);
+                    return (
+                      <TouchableOpacity
+                        key={cell.dateKey}
+                        style={[
+                          styles.monthCell,
+                          isSelected && { backgroundColor: tokens.accentPrimary },
+                          cell.isToday && !isSelected && {
+                            borderWidth: 1,
+                            borderColor: tokens.accentPrimary,
+                            backgroundColor: tokens.accentSoftTint,
+                          },
+                        ]}
+                        onPress={() => setSelectedDate(cell.date)}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.monthCellText,
+                            {
+                              color: isSelected
+                                ? tokens.accentOnPrimary
+                                : cell.isToday
+                                ? tokens.accentPrimary
+                                : cell.isCurrentMonth
+                                ? tokens.textPrimary
+                                : tokens.textMuted,
+                            },
+                            (cell.isToday || isSelected) && { fontWeight: '700' },
+                          ]}
+                        >
+                          {cell.dayNumber}
+                        </Text>
+                        {renderDotsForDate(cell.dateKey)}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.dayInspectorContainer}>
+                  <View style={styles.inspectorHeader}>
+                    <Text style={[styles.inspectorDateText, { color: tokens.textPrimary }]}>
+                      {selectedDate.toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </Text>
+                    <Text style={[styles.inspectorCountText, { color: tokens.textSecondary }]}>
+                      {selectedDayEvents.length} {selectedDayEvents.length === 1 ? 'event' : 'events'}
+                    </Text>
+                  </View>
+
+                  {selectedDayEvents.length === 0 ? (
+                    <View style={[styles.dayEmptyBox, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+                      <Text style={[styles.dayEmptyTitle, { color: tokens.textPrimary }]}>No events on this date</Text>
+                      <Text style={[styles.dayEmptySubtitle, { color: tokens.textSecondary }]}>
+                        {mode === 'my_schedule'
+                          ? 'No saved RSVPs on this date.'
+                          : 'No followed club events on this date.'}
+                      </Text>
+                    </View>
+                  ) : (
+                    selectedDayEvents.map((ev) => renderEventCard(ev))
+                  )}
+                </View>
+              </ScrollView>
+            )}
+          </>
+        )}
+
+        {triageEvent && (
+          <Modal transparent animationType="slide" visible={!!triageEvent}>
+            <TouchableOpacity
+              style={[styles.modalOverlay, isTablet && styles.modalOverlayTablet]}
+              activeOpacity={1}
+              onPress={() => setTriageEvent(null)}
+            >
+              <View
+                style={[
+                  styles.bottomSheet,
+                  { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline },
+                  isTablet && styles.bottomSheetTablet,
+                ]}
+              >
+                <View style={[styles.sheetHandle, { backgroundColor: tokens.borderHairline }]} />
+                <Text style={[styles.sheetTitle, { color: tokens.textPrimary }]} numberOfLines={1}>
+                  {triageEvent.title}
+                </Text>
+                <Text style={[styles.sheetSubtitle, { color: tokens.textSecondary }]}>
+                  {triageEvent.primary_club?.name} • Quick Calendar Triage
+                </Text>
+
+                <View style={styles.sheetActions}>
+                  <TouchableOpacity
+                    style={[styles.triageBtn, { backgroundColor: tokens.statusSuccess }]}
+                    onPress={() => handleUpdateRsvp(triageEvent.id, 'going')}
+                  >
+                    <Ionicons name="checkmark-circle-outline" size={18} color={tokens.accentOnPrimary} />
+                    <Text style={[styles.triageBtnText, { color: tokens.accentOnPrimary }]}>Going</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.triageBtn, { backgroundColor: tokens.accentPrimary }]}
+                    onPress={() => handleUpdateRsvp(triageEvent.id, 'interested')}
+                  >
+                    <Ionicons name="star-outline" size={18} color={tokens.accentOnPrimary} />
+                    <Text style={[styles.triageBtnText, { color: tokens.accentOnPrimary }]}>Interested</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.triageBtn, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline, borderWidth: 1 }]}
+                    onPress={() => handleUpdateRsvp(triageEvent.id, 'none', true)}
+                  >
+                    <Ionicons name="eye-off-outline" size={18} color={tokens.textSecondary} />
+                    <Text style={[styles.triageBtnTextHide, { color: tokens.textSecondary }]}>Hide from Calendar</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableOpacity>
+          </Modal>
+        )}
       </View>
     </View>
   );
@@ -635,7 +670,6 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   header: {
     paddingHorizontal: 16,
@@ -645,65 +679,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   hubPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: '#1E293B',
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   hubPillText: {
-    color: '#F8FAFC',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   createBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#4F46E5',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 8,
   },
   createBtnText: {
-    color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
   segmentedContainer: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
+    borderRadius: 8,
+    borderWidth: 1,
     padding: 3,
     marginBottom: 8,
   },
   segmentBtn: {
     flex: 1,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 6,
     alignItems: 'center',
-  },
-  segmentBtnActive: {
-    backgroundColor: '#4F46E5',
   },
   segmentText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#94A3B8',
+    fontWeight: '500',
   },
   segmentTextActive: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
   viewSwitcherBar: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#334155',
     padding: 2,
     marginBottom: 10,
   },
@@ -713,20 +738,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 6,
     gap: 5,
-  },
-  viewTabActive: {
-    backgroundColor: '#312E81',
   },
   viewTabText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#94A3B8',
+    fontWeight: '500',
   },
   viewTabTextActive: {
-    color: '#F8FAFC',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   viewWrapper: {
     flex: 1,
@@ -738,13 +758,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
   navArrowBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
-    backgroundColor: '#1E293B',
+    borderRadius: 9999,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -755,21 +774,18 @@ const styles = StyleSheet.create({
   },
   navTitleText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   todayPill: {
-    backgroundColor: 'rgba(99, 102, 241, 0.2)',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 12,
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#6366F1',
   },
   todayPillText: {
-    color: '#818CF8',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   weekStrip: {
     flexDirection: 'row',
@@ -777,46 +793,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
   dayItem: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: 8,
     marginHorizontal: 2,
-    borderRadius: 12,
+    borderRadius: 8,
     minHeight: 58,
-  },
-  dayItemActive: {
-    backgroundColor: '#4F46E5',
-  },
-  dayItemToday: {
-    borderWidth: 1,
-    borderColor: '#818CF8',
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
   },
   dayLabel: {
     fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-  },
-  dayLabelActive: {
-    color: '#E0E7FF',
-  },
-  dayLabelToday: {
-    color: '#818CF8',
+    fontWeight: '500',
   },
   dayNumber: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#CBD5E1',
+    fontWeight: '600',
     marginTop: 2,
-  },
-  dayNumberActive: {
-    color: '#FFFFFF',
-  },
-  dayNumberToday: {
-    color: '#818CF8',
+    fontVariant: ['tabular-nums'],
   },
   dotsRow: {
     flexDirection: 'row',
@@ -828,7 +822,7 @@ const styles = StyleSheet.create({
   microDot: {
     width: 4,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 9999,
   },
   dayInspectorContent: {
     padding: 16,
@@ -843,34 +837,29 @@ const styles = StyleSheet.create({
   },
   inspectorDateText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
   },
   inspectorCountText: {
     fontSize: 12,
-    color: '#94A3B8',
+    fontVariant: ['tabular-nums'],
   },
   dayEmptyBox: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
     marginTop: 8,
   },
   dayEmptyTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#F8FAFC',
     marginTop: 8,
   },
   dayEmptySubtitle: {
     fontSize: 12,
-    color: '#94A3B8',
     textAlign: 'center',
     marginTop: 4,
-    lineHeight: 16,
+    lineHeight: 18,
   },
   monthScrollContent: {
     paddingBottom: 40,
@@ -880,14 +869,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
   monthHeaderCell: {
     flex: 1,
     textAlign: 'center',
     fontSize: 11,
-    fontWeight: '700',
-    color: '#64748B',
+    fontWeight: '600',
   },
   monthGrid: {
     flexDirection: 'row',
@@ -895,48 +882,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
   monthCell: {
-    width: '14.28%', // 100% / 7
+    width: '14.28%',
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: 8,
     paddingVertical: 2,
-  },
-  monthCellSelected: {
-    backgroundColor: '#4F46E5',
-  },
-  monthCellToday: {
-    borderWidth: 1,
-    borderColor: '#818CF8',
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
   },
   monthCellText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#E2E8F0',
-  },
-  monthCellTextMuted: {
-    color: '#475569',
-  },
-  monthCellTextToday: {
-    color: '#818CF8',
-    fontWeight: '800',
-  },
-  monthCellTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '800',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   dayInspectorContainer: {
     padding: 16,
     gap: 12,
-  },
-  loader: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   emptyContainer: {
     flex: 1,
@@ -946,28 +908,24 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
+    fontWeight: '600',
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: '#64748B',
     textAlign: 'center',
     marginTop: 4,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   discoverBtn: {
     marginTop: 16,
     paddingHorizontal: 18,
     paddingVertical: 10,
-    backgroundColor: '#4F46E5',
-    borderRadius: 12,
+    borderRadius: 8,
   },
   discoverBtnText: {
-    color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
   agendaList: {
     padding: 16,
@@ -975,43 +933,27 @@ const styles = StyleSheet.create({
   },
   eventCard: {
     flexDirection: 'row',
-    borderRadius: 16,
+    borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-  },
-  eventCardSolid: {
-    backgroundColor: '#1E293B',
-    borderColor: '#4338CA',
-  },
-  eventCardMuted: {
-    backgroundColor: 'rgba(30, 41, 59, 0.4)',
-    borderColor: '#334155',
   },
   timeColumn: {
     width: 60,
     alignItems: 'center',
     paddingRight: 10,
     borderRightWidth: 1,
-    borderRightColor: '#334155',
     justifyContent: 'space-between',
   },
   timeText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#818CF8',
+    fontWeight: '600',
     textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   statusDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
-    backgroundColor: '#475569',
-  },
-  statusDotGoing: {
-    backgroundColor: '#10B981',
-  },
-  statusDotInterested: {
-    backgroundColor: '#F59E0B',
+    borderRadius: 9999,
   },
   cardContent: {
     flex: 1,
@@ -1024,31 +966,23 @@ const styles = StyleSheet.create({
   },
   clubName: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#94A3B8',
+    fontWeight: '500',
     flex: 1,
   },
   rsvpBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
-  },
-  rsvpBadgeGoing: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-  },
-  rsvpBadgeInterested: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderRadius: 9999,
   },
   rsvpBadgeText: {
     fontSize: 10,
-    fontWeight: 'bold',
-    color: '#34D399',
+    fontWeight: '600',
     textTransform: 'uppercase',
   },
   eventTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
     marginTop: 4,
   },
   cardFooter: {
@@ -1057,44 +991,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
+  metaInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+  },
   locationText: {
     fontSize: 11,
-    color: '#64748B',
-    flex: 1,
+    flexShrink: 1,
   },
   attendeesText: {
     fontSize: 11,
-    color: '#818CF8',
-    fontWeight: '600',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   bottomSheet: {
-    backgroundColor: '#1E293B',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 1,
     padding: 24,
     paddingBottom: 40,
   },
   sheetHandle: {
     width: 40,
     height: 4,
-    borderRadius: 2,
-    backgroundColor: '#475569',
+    borderRadius: 9999,
     alignSelf: 'center',
     marginBottom: 16,
   },
   sheetTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#F8FAFC',
+    fontWeight: '600',
   },
   sheetSubtitle: {
     fontSize: 12,
-    color: '#94A3B8',
     marginTop: 2,
     marginBottom: 20,
   },
@@ -1106,27 +1042,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 12,
-  },
-  triageBtnGoing: {
-    backgroundColor: '#10B981',
-  },
-  triageBtnInterested: {
-    backgroundColor: '#4F46E5',
-  },
-  triageBtnHide: {
-    backgroundColor: '#334155',
+    paddingVertical: 13,
+    borderRadius: 8,
   },
   triageBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  triageBtnTextHide: {
-    color: '#94A3B8',
     fontSize: 14,
     fontWeight: '600',
+  },
+  triageBtnTextHide: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   innerWrapper: {
     flex: 1,
@@ -1144,8 +1069,6 @@ const styles = StyleSheet.create({
   bottomSheetTablet: {
     maxWidth: 520,
     width: '100%',
-    borderRadius: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderRadius: 12,
   },
 });

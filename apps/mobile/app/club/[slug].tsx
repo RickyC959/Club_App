@@ -13,15 +13,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { apiClient } from '../../lib/api';
-import { useAuth } from '../../lib/auth-context';
 import { useAppTheme } from '../../lib/theme-context';
 
 export default function ClubDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
-  const { user } = useAuth();
-  const { scheme, accentColor } = useAppTheme();
-  const primaryColor = accentColor || scheme.primary;
+  const { tokens } = useAppTheme();
 
   const [club, setClub] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
@@ -38,7 +35,6 @@ export default function ClubDetailScreen() {
         const clubData = res.data as any;
         setClub(clubData);
 
-        // Load events for this club's hub
         if (clubData.hub?.id) {
           const eventsRes = await apiClient.GET('/hubs/{hub_id}/discover', {
             params: { path: { hub_id: clubData.hub.id } },
@@ -65,7 +61,6 @@ export default function ClubDetailScreen() {
     if (!club) return;
     const isFollowing = !!club.user_role;
 
-    // Optimistic update
     setClub((prev: any) => ({
       ...prev,
       user_role: isFollowing ? null : 'follower',
@@ -92,16 +87,16 @@ export default function ClubDetailScreen() {
 
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#818CF8" />
+      <View style={[styles.centered, { backgroundColor: tokens.bgApp }]}>
+        <ActivityIndicator size="large" color={tokens.accentPrimary} />
       </View>
     );
   }
 
   if (!club) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>Club not found.</Text>
+      <View style={[styles.centered, { backgroundColor: tokens.bgApp }]}>
+        <Text style={[styles.errorText, { color: tokens.statusDestructive }]}>Club not found.</Text>
       </View>
     );
   }
@@ -114,144 +109,163 @@ export default function ClubDetailScreen() {
   const isFollowing = !!club.user_role;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: scheme.background }]} contentContainerStyle={styles.content}>
-      {/* Header Profile Section */}
-      <View style={[styles.headerCard, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
-        <View style={[styles.avatar, { backgroundColor: scheme.background, borderColor: primaryColor }]}>
+    <ScrollView style={[styles.container, { backgroundColor: tokens.bgApp }]} contentContainerStyle={styles.content}>
+      <View style={[styles.headerCard, { backgroundColor: tokens.bgSurface, borderBottomColor: tokens.borderHairline }]}>
+        <View style={[styles.avatar, { backgroundColor: tokens.accentSoftTint, borderColor: tokens.borderHairline }]}>
           {club.avatar_url ? (
             <Image source={{ uri: club.avatar_url }} style={styles.avatarImg} />
           ) : (
-            <Text style={[styles.avatarText, { color: primaryColor }]}>
+            <Text style={[styles.avatarText, { color: tokens.accentPrimary }]}>
               {club.name.substring(0, 2).toUpperCase()}
             </Text>
           )}
         </View>
 
         <View style={styles.nameRow}>
-          <Text style={[styles.clubName, { color: scheme.text }]}>{club.name}</Text>
+          <Text style={[styles.clubName, { color: tokens.textPrimary }]}>{club.name}</Text>
           {club.is_verified && (
-            <Ionicons name="checkmark-circle" size={18} color="#38BDF8" />
+            <Ionicons name="checkmark-circle" size={18} color={tokens.accentPrimary} />
           )}
         </View>
 
-        <Text style={[styles.hubSubText, { color: scheme.textSecondary }]}>
+        <Text style={[styles.hubSubText, { color: tokens.textSecondary }]}>
           {club.hub?.name || 'Campus Organization'}
         </Text>
 
-        {/* Stats Row */}
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
-            <Text style={[styles.statVal, { color: scheme.text }]}>{club.follower_count || 0}</Text>
-            <Text style={[styles.statLbl, { color: scheme.textSecondary }]}>Followers</Text>
+            <Text style={[styles.statVal, { color: tokens.textPrimary }]}>{club.follower_count || 0}</Text>
+            <Text style={[styles.statLbl, { color: tokens.textSecondary }]}>Followers</Text>
           </View>
-          <View style={[styles.statDivider, { backgroundColor: scheme.border }]} />
+          <View style={[styles.statDivider, { backgroundColor: tokens.borderHairline }]} />
           <View style={styles.statBox}>
-            <Text style={[styles.statVal, { color: scheme.text }]}>{club.member_count || 0}</Text>
-            <Text style={[styles.statLbl, { color: scheme.textSecondary }]}>Members</Text>
+            <Text style={[styles.statVal, { color: tokens.textPrimary }]}>{club.member_count || 0}</Text>
+            <Text style={[styles.statLbl, { color: tokens.textSecondary }]}>Members</Text>
           </View>
-          <View style={[styles.statDivider, { backgroundColor: scheme.border }]} />
+          <View style={[styles.statDivider, { backgroundColor: tokens.borderHairline }]} />
           <View style={styles.statBox}>
-            <Text style={[styles.statVal, { color: scheme.text }]}>{events.length}</Text>
-            <Text style={[styles.statLbl, { color: scheme.textSecondary }]}>Events</Text>
+            <Text style={[styles.statVal, { color: tokens.textPrimary }]}>{events.length}</Text>
+            <Text style={[styles.statLbl, { color: tokens.textSecondary }]}>Events</Text>
           </View>
         </View>
 
-        {/* Action Buttons */}
         <View style={styles.actionRow}>
           <TouchableOpacity
             style={[
               styles.followBtn,
-              isFollowing ? styles.followingBtn : [styles.followBtnPrimary, { backgroundColor: primaryColor }],
+              isFollowing
+                ? { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline, borderWidth: 1 }
+                : { backgroundColor: tokens.accentPrimary },
             ]}
             onPress={handleFollowToggle}
           >
             <Ionicons
               name={isFollowing ? 'checkmark' : 'add'}
               size={18}
-              color="#FFFFFF"
+              color={isFollowing ? tokens.textPrimary : tokens.accentOnPrimary}
             />
-            <Text style={styles.followBtnText}>
+            <Text
+              style={[
+                styles.followBtnText,
+                { color: isFollowing ? tokens.textPrimary : tokens.accentOnPrimary },
+              ]}
+            >
               {isFollowing ? 'Following' : 'Follow Club'}
             </Text>
           </TouchableOpacity>
 
           {isOfficer && (
             <TouchableOpacity
-              style={styles.officerCreateBtn}
+              style={[styles.officerCreateBtn, { borderColor: tokens.borderHairline, backgroundColor: tokens.bgElevated }]}
               onPress={() => router.push('/create-event')}
             >
-              <Ionicons name="calendar-outline" size={16} color={primaryColor} />
-              <Text style={[styles.officerCreateBtnText, { color: primaryColor }]}>+ Event</Text>
+              <Ionicons name="calendar-outline" size={16} color={tokens.accentPrimary} />
+              <Text style={[styles.officerCreateBtnText, { color: tokens.accentPrimary }]}>+ Event</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* Social Links */}
         {club.social_links && Object.keys(club.social_links).length > 0 && (
           <View style={styles.socialRow}>
             {Boolean(club.social_links.instagram) ? (
               <TouchableOpacity
-                style={styles.socialIcon}
+                style={[styles.socialIcon, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline }]}
                 onPress={() =>
                   Linking.openURL(
                     `https://instagram.com/${club.social_links.instagram.replace('@', '')}`
                   )
                 }
               >
-                <Ionicons name="logo-instagram" size={18} color="#E1306C" />
+                <Ionicons name="logo-instagram" size={18} color={tokens.textPrimary} />
               </TouchableOpacity>
             ) : null}
             {Boolean(club.social_links.website) ? (
               <TouchableOpacity
-                style={styles.socialIcon}
+                style={[styles.socialIcon, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline }]}
                 onPress={() => Linking.openURL(club.social_links.website)}
               >
-                <Ionicons name="globe-outline" size={18} color={primaryColor} />
+                <Ionicons name="globe-outline" size={18} color={tokens.accentPrimary} />
               </TouchableOpacity>
             ) : null}
           </View>
         )}
       </View>
 
-      {/* Segmented Sub-Tabs */}
-      <View style={[styles.tabBar, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
+      <View style={[styles.tabBar, { backgroundColor: tokens.bgSurface, borderBottomColor: tokens.borderHairline }]}>
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'upcoming' && [styles.tabItemActive, { borderBottomColor: primaryColor }]]}
+          style={[styles.tabItem, activeTab === 'upcoming' && { borderBottomColor: tokens.accentPrimary }]}
           onPress={() => setActiveTab('upcoming')}
         >
-          <Text style={[styles.tabText, { color: scheme.textSecondary }, activeTab === 'upcoming' && [styles.tabTextActive, { color: primaryColor }]]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: activeTab === 'upcoming' ? tokens.accentPrimary : tokens.textSecondary },
+              activeTab === 'upcoming' && styles.tabTextActive,
+            ]}
+          >
             Upcoming ({upcomingEvents.length})
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'past' && [styles.tabItemActive, { borderBottomColor: primaryColor }]]}
+          style={[styles.tabItem, activeTab === 'past' && { borderBottomColor: tokens.accentPrimary }]}
           onPress={() => setActiveTab('past')}
         >
-          <Text style={[styles.tabText, { color: scheme.textSecondary }, activeTab === 'past' && [styles.tabTextActive, { color: primaryColor }]]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: activeTab === 'past' ? tokens.accentPrimary : tokens.textSecondary },
+              activeTab === 'past' && styles.tabTextActive,
+            ]}
+          >
             Past ({pastEvents.length})
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'about' && [styles.tabItemActive, { borderBottomColor: primaryColor }]]}
+          style={[styles.tabItem, activeTab === 'about' && { borderBottomColor: tokens.accentPrimary }]}
           onPress={() => setActiveTab('about')}
         >
-          <Text style={[styles.tabText, { color: scheme.textSecondary }, activeTab === 'about' && [styles.tabTextActive, { color: primaryColor }]]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: activeTab === 'about' ? tokens.accentPrimary : tokens.textSecondary },
+              activeTab === 'about' && styles.tabTextActive,
+            ]}
+          >
             About
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Tab Content */}
       <View style={styles.tabContent}>
         {activeTab === 'upcoming' && (
           upcomingEvents.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Ionicons name="calendar-outline" size={36} color="#64748B" />
-              <Text style={styles.emptyTitle}>No upcoming events scheduled</Text>
-              <Text style={styles.emptySub}>
-                Follow this club to get notified when they announce new events!
+              <Ionicons name="calendar-outline" size={36} color={tokens.textMuted} />
+              <Text style={[styles.emptyTitle, { color: tokens.textPrimary }]}>No upcoming events scheduled</Text>
+              <Text style={[styles.emptySub, { color: tokens.textSecondary }]}>
+                Follow this club to get notified when they announce new events.
               </Text>
             </View>
           ) : (
@@ -260,21 +274,21 @@ export default function ClubDetailScreen() {
               return (
                 <TouchableOpacity
                   key={evt.id}
-                  style={styles.eventCard}
+                  style={[styles.eventCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
                   activeOpacity={0.8}
                   onPress={() => router.push(`/event/${evt.id}`)}
                 >
-                  <View style={styles.eventDateBadge}>
-                    <Text style={styles.eventDateMonth}>
+                  <View style={[styles.eventDateBadge, { backgroundColor: tokens.accentSoftTint, borderColor: tokens.borderHairline }]}>
+                    <Text style={[styles.eventDateMonth, { color: tokens.accentPrimary }]}>
                       {startDate.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
                     </Text>
-                    <Text style={styles.eventDateDay}>{startDate.getDate()}</Text>
+                    <Text style={[styles.eventDateDay, { color: tokens.accentPrimary }]}>{startDate.getDate()}</Text>
                   </View>
                   <View style={styles.eventDetails}>
-                    <Text style={styles.eventCardTitle} numberOfLines={1}>
+                    <Text style={[styles.eventCardTitle, { color: tokens.textPrimary }]} numberOfLines={1}>
                       {evt.title}
                     </Text>
-                    <Text style={styles.eventCardTime}>
+                    <Text style={[styles.eventCardTime, { color: tokens.textSecondary }]}>
                       {startDate.toLocaleTimeString(undefined, {
                         hour: 'numeric',
                         minute: '2-digit',
@@ -284,14 +298,14 @@ export default function ClubDetailScreen() {
                     {evt.perks && evt.perks.length > 0 && (
                       <View style={styles.perksList}>
                         {evt.perks.slice(0, 2).map((perk: string, i: number) => (
-                          <View key={i} style={styles.miniPerk}>
-                            <Text style={styles.miniPerkText}>{perk}</Text>
+                          <View key={i} style={[styles.miniPerk, { backgroundColor: tokens.statusWarningTint }]}>
+                            <Text style={[styles.miniPerkText, { color: tokens.statusWarning }]}>{perk}</Text>
                           </View>
                         ))}
                       </View>
                     )}
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color="#64748B" />
+                  <Ionicons name="chevron-forward" size={18} color={tokens.textMuted} />
                 </TouchableOpacity>
               );
             })
@@ -301,7 +315,7 @@ export default function ClubDetailScreen() {
         {activeTab === 'past' && (
           pastEvents.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No past events recorded</Text>
+              <Text style={[styles.emptyTitle, { color: tokens.textPrimary }]}>No past events recorded</Text>
             </View>
           ) : (
             pastEvents.map((evt) => {
@@ -309,21 +323,21 @@ export default function ClubDetailScreen() {
               return (
                 <TouchableOpacity
                   key={evt.id}
-                  style={[styles.eventCard, { opacity: 0.75 }]}
+                  style={[styles.eventCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline, opacity: 0.75 }]}
                   activeOpacity={0.8}
                   onPress={() => router.push(`/event/${evt.id}`)}
                 >
-                  <View style={[styles.eventDateBadge, { backgroundColor: '#334155' }]}>
-                    <Text style={styles.eventDateMonth}>
+                  <View style={[styles.eventDateBadge, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline }]}>
+                    <Text style={[styles.eventDateMonth, { color: tokens.textSecondary }]}>
                       {startDate.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
                     </Text>
-                    <Text style={styles.eventDateDay}>{startDate.getDate()}</Text>
+                    <Text style={[styles.eventDateDay, { color: tokens.textPrimary }]}>{startDate.getDate()}</Text>
                   </View>
                   <View style={styles.eventDetails}>
-                    <Text style={styles.eventCardTitle} numberOfLines={1}>
+                    <Text style={[styles.eventCardTitle, { color: tokens.textPrimary }]} numberOfLines={1}>
                       {evt.title}
                     </Text>
-                    <Text style={styles.eventCardTime}>
+                    <Text style={[styles.eventCardTime, { color: tokens.textSecondary }]}>
                       {startDate.toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric',
@@ -338,19 +352,19 @@ export default function ClubDetailScreen() {
         )}
 
         {activeTab === 'about' && (
-          <View style={styles.aboutContainer}>
-            <Text style={styles.aboutSectionTitle}>Description</Text>
-            <Text style={styles.aboutBody}>
+          <View style={[styles.aboutContainer, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+            <Text style={[styles.aboutSectionTitle, { color: tokens.textSecondary }]}>Description</Text>
+            <Text style={[styles.aboutBody, { color: tokens.textPrimary }]}>
               {club.description || 'No description provided by club officers.'}
             </Text>
 
             {club.tags && club.tags.length > 0 && (
               <>
-                <Text style={[styles.aboutSectionTitle, { marginTop: 20 }]}>Categories</Text>
+                <Text style={[styles.aboutSectionTitle, { color: tokens.textSecondary, marginTop: 20 }]}>Categories</Text>
                 <View style={styles.tagsContainer}>
                   {club.tags.map((t: string, i: number) => (
-                    <View key={i} style={styles.tagBadge}>
-                      <Text style={styles.tagText}>#{t}</Text>
+                    <View key={i} style={[styles.tagBadge, { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline }]}>
+                      <Text style={[styles.tagText, { color: tokens.textSecondary }]}>#{t}</Text>
                     </View>
                   ))}
                 </View>
@@ -366,16 +380,13 @@ export default function ClubDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   centered: {
     flex: 1,
-    backgroundColor: '#0F172A',
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorText: {
-    color: '#EF4444',
     fontSize: 16,
   },
   content: {
@@ -384,20 +395,16 @@ const styles = StyleSheet.create({
   headerCard: {
     alignItems: 'center',
     padding: 20,
-    backgroundColor: '#1E293B',
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
   },
   avatar: {
     width: 80,
     height: 80,
-    borderRadius: 40,
-    backgroundColor: '#334155',
+    borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#6366F1',
+    borderWidth: 1,
     marginBottom: 12,
   },
   avatarImg: {
@@ -405,9 +412,8 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   avatarText: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontSize: 26,
+    fontWeight: '600',
   },
   nameRow: {
     flexDirection: 'row',
@@ -416,12 +422,11 @@ const styles = StyleSheet.create({
   },
   clubName: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   hubSubText: {
     fontSize: 13,
-    color: '#94A3B8',
     marginTop: 2,
   },
   statsRow: {
@@ -436,18 +441,16 @@ const styles = StyleSheet.create({
   },
   statVal: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   statLbl: {
     fontSize: 11,
-    color: '#94A3B8',
     marginTop: 2,
   },
   statDivider: {
     width: 1,
     height: 24,
-    backgroundColor: '#334155',
   },
   actionRow: {
     flexDirection: 'row',
@@ -461,18 +464,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: 8,
     paddingVertical: 10,
     gap: 6,
   },
-  followBtnPrimary: {
-    backgroundColor: '#6366F1',
-  },
-  followingBtn: {
-    backgroundColor: '#334155',
-  },
   followBtnText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -480,16 +476,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#818CF8',
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 6,
   },
   officerCreateBtnText: {
-    color: '#818CF8',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -501,16 +494,14 @@ const styles = StyleSheet.create({
   socialIcon: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: '#0F172A',
+    borderRadius: 9999,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
   },
   tabItem: {
     flex: 1,
@@ -519,17 +510,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabItemActive: {
-    borderBottomColor: '#818CF8',
-  },
   tabText: {
     fontSize: 13,
-    color: '#94A3B8',
     fontWeight: '500',
   },
   tabTextActive: {
-    color: '#818CF8',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   tabContent: {
     padding: 16,
@@ -541,12 +527,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#F8FAFC',
     marginTop: 8,
   },
   emptySub: {
     fontSize: 12,
-    color: '#94A3B8',
     textAlign: 'center',
     marginTop: 4,
     paddingHorizontal: 20,
@@ -554,31 +538,28 @@ const styles = StyleSheet.create({
   eventCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   eventDateBadge: {
     width: 48,
     height: 48,
     borderRadius: 8,
-    backgroundColor: '#312E81',
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
   eventDateMonth: {
-    color: '#A5B4FC',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   eventDateDay: {
-    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   eventDetails: {
     flex: 1,
@@ -586,12 +567,11 @@ const styles = StyleSheet.create({
   eventCardTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#F8FAFC',
   },
   eventCardTime: {
     fontSize: 12,
-    color: '#94A3B8',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   perksList: {
     flexDirection: 'row',
@@ -599,34 +579,29 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   miniPerk: {
-    backgroundColor: 'rgba(251, 191, 36, 0.1)',
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
+    borderRadius: 9999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
   },
   miniPerkText: {
-    color: '#FBBF24',
     fontSize: 10,
+    fontWeight: '600',
   },
   aboutContainer: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   aboutSectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     marginBottom: 6,
   },
   aboutBody: {
     fontSize: 14,
-    color: '#E2E8F0',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   tagsContainer: {
     flexDirection: 'row',
@@ -634,15 +609,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tagBadge: {
-    backgroundColor: '#0F172A',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   tagText: {
-    color: '#A5B4FC',
     fontSize: 12,
   },
 });

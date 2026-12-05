@@ -1,13 +1,17 @@
 import { Stack } from 'expo-router';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function OnboardingLayout() {
+  const { tokens } = useAppTheme();
+
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: '#0F172A' },
-        headerTintColor: '#F8FAFC',
-        headerTitleStyle: { fontWeight: 'bold' },
-        contentStyle: { backgroundColor: '#0F172A' },
+        headerStyle: { backgroundColor: tokens.bgSurface },
+        headerTintColor: tokens.textPrimary,
+        headerTitleStyle: { fontWeight: '600' },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: tokens.bgApp },
       }}
     >
       <Stack.Screen name="auth" options={{ title: 'Welcome to ClubHub', headerShown: false }} />

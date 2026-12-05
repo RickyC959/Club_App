@@ -1,8 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 import {
-  THEME_SCHEMES,
-  ThemeScheme,
-  ThemeSchemeKey,
+  ThemePaletteKey,
+  ColorModePreference,
+  ResolvedColorMode,
+  SemanticThemeTokens,
+  getThemeTokens,
+  normalizePalette,
+  normalizeColorMode,
+  resolveColorMode,
   getAppSettings,
   saveAppSettings,
   DEFAULT_APP_SETTINGS,
@@ -10,82 +16,79 @@ import {
 } from './storage';
 
 export interface ThemeContextType {
-  schemeKey: ThemeSchemeKey;
-  scheme: ThemeScheme;
-  accentColor: string;
-  setScheme: (key: ThemeSchemeKey) => Promise<void>;
-  setAccentColor: (hex: string) => Promise<void>;
+  palette: ThemePaletteKey;
+  colorMode: ColorModePreference;
+  resolvedMode: ResolvedColorMode;
+  tokens: SemanticThemeTokens;
+  setPalette: (palette: ThemePaletteKey) => Promise<void>;
+  setColorMode: (mode: ColorModePreference) => Promise<void>;
   settings: AppSettings;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
 }
 
+const fallbackTokens = getThemeTokens('botanical', 'light');
+
 const ThemeContext = createContext<ThemeContextType>({
-  schemeKey: 'modern_stem',
-  scheme: THEME_SCHEMES.modern_stem,
-  accentColor: THEME_SCHEMES.modern_stem.primary,
-  setScheme: async () => {},
-  setAccentColor: async () => {},
+  palette: 'botanical',
+  colorMode: 'system',
+  resolvedMode: 'light',
+  tokens: fallbackTokens,
+  setPalette: async () => {},
+  setColorMode: async () => {},
   settings: DEFAULT_APP_SETTINGS,
   updateSettings: async () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const systemColorScheme = useColorScheme();
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
-  const [schemeKey, setSchemeKeyState] = useState<ThemeSchemeKey>('modern_stem');
 
   useEffect(() => {
     async function init() {
       const saved = await getAppSettings();
       setSettings(saved);
-      if (saved.themeScheme && THEME_SCHEMES[saved.themeScheme]) {
-        setSchemeKeyState(saved.themeScheme);
-      }
     }
     init();
   }, []);
 
-  const scheme = THEME_SCHEMES[schemeKey] || THEME_SCHEMES.modern_stem;
-  const accentColor = settings.accentColor || scheme.primary;
+  const palette = normalizePalette(settings.palette);
+  const colorMode = normalizeColorMode(settings.colorMode);
+  const resolvedMode = resolveColorMode(colorMode, systemColorScheme === 'dark');
+  const tokens = getThemeTokens(palette, resolvedMode);
 
-  const setScheme = async (key: ThemeSchemeKey) => {
-    if (!THEME_SCHEMES[key]) return;
-    const targetScheme = THEME_SCHEMES[key];
-    setSchemeKeyState(key);
-    const updated = {
-      ...settings,
-      themeScheme: key,
-      accentColor: targetScheme.primary,
-    };
-    setSettings(updated);
-    await saveAppSettings({
-      themeScheme: key,
-      accentColor: targetScheme.primary,
-    });
+  const setPalette = async (nextPalette: ThemePaletteKey) => {
+    const normalized = normalizePalette(nextPalette);
+    setSettings((prev) => ({ ...prev, palette: normalized }));
+    await saveAppSettings({ palette: normalized });
   };
 
-  const setAccentColor = async (hex: string) => {
-    const updated = { ...settings, accentColor: hex };
-    setSettings(updated);
-    await saveAppSettings({ accentColor: hex });
+  const setColorMode = async (nextMode: ColorModePreference) => {
+    const normalized = normalizeColorMode(nextMode);
+    setSettings((prev) => ({ ...prev, colorMode: normalized }));
+    await saveAppSettings({ colorMode: normalized });
   };
 
   const updateSettings = async (partial: Partial<AppSettings>) => {
-    const updated = { ...settings, ...partial };
-    setSettings(updated);
-    if (partial.themeScheme && THEME_SCHEMES[partial.themeScheme]) {
-      setSchemeKeyState(partial.themeScheme);
-    }
-    await saveAppSettings(partial);
+    const nextPalette = partial.palette ? normalizePalette(partial.palette) : settings.palette;
+    const nextColorMode = partial.colorMode ? normalizeColorMode(partial.colorMode) : settings.colorMode;
+    const cleanPartial = {
+      ...partial,
+      ...(partial.palette ? { palette: nextPalette } : {}),
+      ...(partial.colorMode ? { colorMode: nextColorMode } : {}),
+    };
+    setSettings((prev) => ({ ...prev, ...cleanPartial }));
+    await saveAppSettings(cleanPartial);
   };
 
   return (
     <ThemeContext.Provider
       value={{
-        schemeKey,
-        scheme,
-        accentColor,
-        setScheme,
-        setAccentColor,
+        palette,
+        colorMode,
+        resolvedMode,
+        tokens,
+        setPalette,
+        setColorMode,
         settings,
         updateSettings,
       }}

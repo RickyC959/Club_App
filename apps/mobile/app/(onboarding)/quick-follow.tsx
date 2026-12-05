@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function QuickFollowScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { tokens } = useAppTheme();
   const [clubs, setClubs] = useState<any[]>([]);
   const [followedClubIds, setFollowedClubIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,17 +59,17 @@ export default function QuickFollowScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: tokens.bgApp }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Follow Active Clubs</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: tokens.textPrimary }]}>Follow Active Clubs</Text>
+        <Text style={[styles.subtitle, { color: tokens.textSecondary }]}>
           Follow clubs on your campus to auto-populate your calendar with their upcoming workshops and meetups.
         </Text>
       </View>
 
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#4F46E5" />
+          <ActivityIndicator size="large" color={tokens.accentPrimary} />
         </View>
       ) : (
         <FlatList
@@ -76,27 +79,37 @@ export default function QuickFollowScreen() {
           renderItem={({ item }) => {
             const isFollowed = followedClubIds.includes(item.id);
             return (
-              <View style={styles.clubCard}>
+              <View style={[styles.clubCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
                 <View style={styles.clubInfo}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{item.name[0]}</Text>
+                  <View style={[styles.avatar, { backgroundColor: tokens.accentSoftTint, borderColor: tokens.borderHairline }]}>
+                    <Text style={[styles.avatarText, { color: tokens.accentPrimary }]}>{item.name[0]}</Text>
                   </View>
                   <View style={styles.textDetails}>
-                    <Text style={styles.clubName} numberOfLines={1}>
+                    <Text style={[styles.clubName, { color: tokens.textPrimary }]} numberOfLines={1}>
                       {item.name}
                     </Text>
-                    <Text style={styles.clubDesc} numberOfLines={1}>
+                    <Text style={[styles.clubDesc, { color: tokens.textSecondary }]} numberOfLines={1}>
                       {item.description || 'Campus student organization'}
                     </Text>
                   </View>
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.followButton, isFollowed && styles.followButtonActive]}
+                  style={[
+                    styles.followButton,
+                    isFollowed
+                      ? { backgroundColor: tokens.bgElevated, borderColor: tokens.borderHairline, borderWidth: 1 }
+                      : { backgroundColor: tokens.accentPrimary },
+                  ]}
                   onPress={() => handleToggleFollow(item.id)}
                 >
-                  <Text style={[styles.followButtonText, isFollowed && styles.followButtonTextActive]}>
-                    {isFollowed ? 'Following' : '+ Follow'}
+                  <Text
+                    style={[
+                      styles.followButtonText,
+                      { color: isFollowed ? tokens.textSecondary : tokens.accentOnPrimary },
+                    ]}
+                  >
+                    {isFollowed ? 'Following' : 'Follow'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -105,9 +118,10 @@ export default function QuickFollowScreen() {
         />
       )}
 
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.finishButton} onPress={handleFinish}>
-          <Text style={styles.finishButtonText}>Enter ClubHub Calendar →</Text>
+      <View style={[styles.footer, { borderTopColor: tokens.borderHairline, backgroundColor: tokens.bgApp }]}>
+        <TouchableOpacity style={[styles.finishButton, { backgroundColor: tokens.accentPrimary }]} onPress={handleFinish}>
+          <Text style={[styles.finishButtonText, { color: tokens.accentOnPrimary }]}>Enter ClubHub Calendar</Text>
+          <Ionicons name="arrow-forward" size={16} color={tokens.accentOnPrimary} />
         </TouchableOpacity>
       </View>
     </View>
@@ -117,22 +131,20 @@ export default function QuickFollowScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   header: {
     padding: 24,
     paddingBottom: 16,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#F8FAFC',
+    fontSize: 24,
+    fontWeight: '600',
+    letterSpacing: -0.4,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#94A3B8',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   loader: {
     flex: 1,
@@ -141,18 +153,16 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: 24,
-    gap: 12,
+    gap: 10,
     paddingBottom: 20,
   },
   clubCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#1E293B',
     padding: 14,
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   clubInfo: {
     flexDirection: 'row',
@@ -163,61 +173,50 @@ const styles = StyleSheet.create({
   avatar: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: '#312E81',
+    borderRadius: 9999,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
   avatarText: {
-    color: '#A5B4FC',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
   textDetails: {
     flex: 1,
   },
   clubName: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
   },
   clubDesc: {
     fontSize: 12,
-    color: '#94A3B8',
     marginTop: 2,
   },
   followButton: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#4F46E5',
-  },
-  followButtonActive: {
-    backgroundColor: '#334155',
+    borderRadius: 9999,
   },
   followButtonText: {
-    color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
-  },
-  followButtonTextActive: {
-    color: '#94A3B8',
+    fontWeight: '600',
   },
   footer: {
     padding: 24,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
   },
   finishButton: {
-    backgroundColor: '#4F46E5',
-    paddingVertical: 16,
-    borderRadius: 14,
+    paddingVertical: 14,
+    borderRadius: 8,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   finishButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });

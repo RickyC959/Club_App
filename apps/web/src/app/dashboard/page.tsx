@@ -6,33 +6,36 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
 import { WebCalendarView } from '@/components/web-calendar-view';
 import { useAuth } from '@/lib/auth-context';
+import { useWebTheme } from '@/lib/theme-context';
 import { apiClient } from '@/lib/api';
-import { PERKS, formatCoHostLabel } from '@clubhub/shared';
+import {
+  THEME_PALETTE_META,
+  ThemePaletteKey,
+  ColorModePreference,
+} from '@clubhub/shared';
 import {
   Calendar as CalendarIcon,
-  MapPin,
   Users,
   Search,
-  Sparkles,
+  Compass,
   Shield,
   Download,
   Copy,
   Check,
   CheckCircle2,
   Star,
-  XCircle,
-  ExternalLink,
   ChevronRight,
-  Filter,
   Heart,
-  Globe,
-  Radio,
   LayoutGrid,
   List,
   Settings,
   AlertTriangle,
   Trash2,
   X,
+  GraduationCap,
+  Utensils,
+  Briefcase,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 interface EventItem {
@@ -78,6 +81,8 @@ function DashboardContent() {
   const tabParam = searchParams.get('tab');
 
   const { user, logout, isLoading, managedClubs } = useAuth();
+  const { palette, colorMode, setPalette, setColorMode } = useWebTheme();
+
   const [activeTab, setActiveTab] = useState<'schedule' | 'feed' | 'clubs' | 'settings'>('schedule');
 
   const [scheduleEvents, setScheduleEvents] = useState<EventItem[]>([]);
@@ -92,7 +97,6 @@ function DashboardContent() {
 
   const [copiedSyncUrl, setCopiedSyncUrl] = useState(false);
 
-  // GitHub-Style Danger Zone Deletion
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -133,12 +137,10 @@ function DashboardContent() {
     }
   }, [tabParam]);
 
-  // Load schedule and clubs
   const loadDashboardData = async () => {
     if (!user) return;
     setLoadingData(true);
     try {
-      // 1. Fetch user's RSVPs (my_schedule)
       const calRes = await apiClient.GET('/me/calendar', {
         params: { query: { mode: 'my_schedule' } },
       });
@@ -146,26 +148,25 @@ function DashboardContent() {
         setScheduleEvents(calRes.data as unknown as EventItem[]);
       }
 
-      // 2. Fetch campus feed events
       const hubId = user.active_hub_id;
       if (hubId) {
-        const feedRes = await apiClient.GET('/hubs/{hub_id}/discover', {
-          params: { path: { hub_id: hubId } },
-        });
+        const [feedRes, clubsRes] = await Promise.all([
+          apiClient.GET('/hubs/{hub_id}/discover', {
+            params: { path: { hub_id: hubId } },
+          }),
+          apiClient.GET('/clubs', {
+            params: { query: { hub_id: hubId } },
+          }),
+        ]);
         if (feedRes.data) {
           setFeedEvents(feedRes.data as unknown as EventItem[]);
         }
-
-        // 3. Fetch clubs
-        const clubsRes = await apiClient.GET('/clubs', {
-          params: { query: { hub_id: hubId } },
-        });
         if (clubsRes.data) {
           setClubs(clubsRes.data as unknown as ClubItem[]);
         }
       }
     } catch (err) {
-      console.error('Failed loading dashboard:', err);
+      console.error('Failed loading dashboard data:', err);
     } finally {
       setLoadingData(false);
     }
@@ -177,7 +178,6 @@ function DashboardContent() {
     }
   }, [user]);
 
-  // Quick RSVP updater
   const handleUpdateRsvp = async (eventId: string, newStatus: 'going' | 'interested' | 'none') => {
     try {
       await apiClient.PUT('/events/{event_id}/state', {
@@ -185,7 +185,6 @@ function DashboardContent() {
         body: { rsvp_status: newStatus },
       });
 
-      // Update schedule list
       setScheduleEvents((prev) => {
         if (newStatus === 'none') {
           return prev.filter((ev) => ev.id !== eventId);
@@ -201,7 +200,6 @@ function DashboardContent() {
         });
       });
 
-      // Update feed list
       setFeedEvents((prev) =>
         prev.map((ev) => {
           if (ev.id === eventId) {
@@ -218,7 +216,6 @@ function DashboardContent() {
     }
   };
 
-  // Club follow / unfollow toggle
   const handleToggleFollowClub = async (club: ClubItem) => {
     const isFollowed = Boolean(club.user_role);
     try {
@@ -239,7 +236,6 @@ function DashboardContent() {
     }
   };
 
-  // Calendar sync token URL
   const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
   const rawIcsUrl = user?.calendar_sync_token ? `${apiBase}/calendar/${user.calendar_sync_token}.ics` : '';
   const webcalUrl = rawIcsUrl.replace(/^https?:\/\//, 'webcal://');
@@ -252,7 +248,6 @@ function DashboardContent() {
     }
   };
 
-  // Schedule filtering (upcoming vs past)
   const filteredSchedule = useMemo(() => {
     const now = new Date();
     return scheduleEvents.filter((ev) => {
@@ -264,7 +259,6 @@ function DashboardContent() {
     });
   }, [scheduleEvents, scheduleFilter]);
 
-  // Feed filtering
   const filteredFeed = useMemo(() => {
     return feedEvents.filter((ev) => {
       if (searchQuery.trim()) {
@@ -288,10 +282,10 @@ function DashboardContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-app text-ink-primary flex flex-col">
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -299,17 +293,17 @@ function DashboardContent() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-app text-ink-primary flex flex-col">
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto space-y-4">
-          <CalendarIcon className="w-12 h-12 text-slate-600" />
-          <h2 className="text-xl font-bold text-white">Student Sign-In Required</h2>
-          <p className="text-xs text-slate-400">
+          <CalendarIcon className="w-12 h-12 text-ink-muted" strokeWidth={1.5} />
+          <h2 className="text-xl font-semibold text-ink-primary">Student Sign-In Required</h2>
+          <p className="text-xs text-ink-secondary leading-relaxed">
             Sign in with your university or personal email to access your personal schedule, sync iCal feeds, and manage club RSVPs.
           </p>
           <Link
             href="/login?redirect=/dashboard"
-            className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition shadow-lg shadow-indigo-600/30"
+            className="px-6 py-2.5 rounded-lg bg-accent-primary hover:bg-accent-hover font-semibold text-xs text-accent-on-primary transition"
           >
             Sign In / Join Campus
           </Link>
@@ -321,51 +315,51 @@ function DashboardContent() {
   const isOfficer = managedClubs && managedClubs.length > 0;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-app text-ink-primary flex flex-col">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
         {/* Student Welcome Header Card */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-950/40 via-slate-900 to-slate-900 border border-slate-800 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="p-6 rounded-xl bg-surface border border-hairline flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center font-black text-white text-xl shadow-lg shrink-0">
+            <div className="w-14 h-14 rounded-full bg-accent-soft border border-hairline flex items-center justify-center font-semibold text-accent-primary text-lg shrink-0">
               {(user.name || user.email || 'U').substring(0, 2).toUpperCase()}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight">
                   {user.name || 'Campus Student'}
                 </h1>
                 {user.edu_email && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                    🎓 {user.edu_email.split('@')[1]}
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-accent-soft text-accent-primary border border-hairline inline-flex items-center gap-1">
+                    <GraduationCap className="w-3 h-3" strokeWidth={1.5} />
+                    {user.edu_email.split('@')[1]}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">{user.email}</p>
+              <p className="text-xs text-ink-secondary mt-0.5">{user.email}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Quick Metrics */}
-            <div className="px-3.5 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-              <p className="text-sm font-extrabold text-emerald-400">{scheduleEvents.length}</p>
-              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">My RSVPs</p>
+            <div className="px-3.5 py-2 rounded-lg bg-app border border-hairline text-center">
+              <p className="text-sm font-semibold text-status-success tabular-nums">{scheduleEvents.length}</p>
+              <p className="text-[10px] font-medium text-ink-secondary uppercase tracking-wider">My RSVPs</p>
             </div>
 
-            <div className="px-3.5 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-              <p className="text-sm font-extrabold text-indigo-400">
+            <div className="px-3.5 py-2 rounded-lg bg-app border border-hairline text-center">
+              <p className="text-sm font-semibold text-accent-primary tabular-nums">
                 {clubs.filter((c) => Boolean(c.user_role)).length}
               </p>
-              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Followed Clubs</p>
+              <p className="text-[10px] font-medium text-ink-secondary uppercase tracking-wider">Followed Clubs</p>
             </div>
 
             {isOfficer && (
               <Link
                 href="/studio"
-                className="px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs transition flex items-center gap-1.5 shadow-sm"
+                className="px-4 py-2 rounded-lg bg-elevated hover:border-accent-primary text-ink-primary border border-hairline font-medium text-xs transition flex items-center gap-1.5"
               >
-                <Shield className="w-3.5 h-3.5 text-amber-400" />
+                <Shield className="w-3.5 h-3.5 text-accent-secondary" strokeWidth={1.5} />
                 Launch Officer Studio
               </Link>
             )}
@@ -373,20 +367,20 @@ function DashboardContent() {
         </div>
 
         {/* 1-Tap Calendar Subscription Card */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg space-y-3">
+        <div className="p-5 rounded-xl bg-surface border border-hairline space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 shrink-0">
-                <CalendarIcon className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-lg bg-accent-soft flex items-center justify-center text-accent-primary shrink-0">
+                <CalendarIcon className="w-5 h-5" strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+                <h3 className="text-sm font-semibold text-ink-primary flex items-center gap-2">
                   <span>1-Tap Live Calendar Feed</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-status-success-tint text-status-success font-semibold">
                     Active
                   </span>
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-secondary">
                   Subscribe once to sync all your RSVPs automatically with Apple Calendar, Google Calendar, or Outlook.
                 </p>
               </div>
@@ -396,90 +390,89 @@ function DashboardContent() {
               <div className="flex items-center gap-2">
                 <a
                   href={webcalUrl}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition flex items-center gap-1.5 shadow-sm"
+                  className="px-3 py-1.5 rounded-lg bg-accent-primary hover:bg-accent-hover font-semibold text-xs text-accent-on-primary transition flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>Subscribe on Laptop</span>
                 </a>
 
                 <button
                   type="button"
                   onClick={handleCopySyncUrl}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-elevated hover:border-accent-primary text-ink-primary font-medium text-xs border border-hairline transition flex items-center gap-1.5"
                 >
                   {copiedSyncUrl ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Copied!</span>
+                      <Check className="w-3.5 h-3.5 text-status-success" strokeWidth={1.5} />
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>Copy iCal Link</span>
                     </>
                   )}
                 </button>
               </div>
 
-              {/* FTC / ARL Automatic Renewal & Continuous Subscription Terms */}
-              <p className="text-[10px] text-slate-400 text-left sm:text-right max-w-xs leading-tight">
-                <strong>Continuous Subscription:</strong> Syncs events automatically until revoked. Free plan ($0.00/yr). Cancel anytime in Account Settings or delete your account with 1-click.
+              <p className="text-[10px] text-ink-secondary text-left sm:text-right max-w-xs leading-tight">
+                <strong>Continuous Subscription:</strong> Syncs events automatically until revoked. Free plan ($0.00/yr). Cancel anytime in Account Settings.
               </p>
             </div>
           </div>
         </div>
 
         {/* Main Tab Controls */}
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
+        <div className="flex items-center gap-2 border-b border-hairline pb-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('schedule')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-2 shrink-0 ${
               activeTab === 'schedule'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
             }`}
           >
-            <CalendarIcon className="w-4 h-4" />
-            <span>My Schedule ({scheduleEvents.length})</span>
+            <CalendarIcon className="w-4 h-4" strokeWidth={1.5} />
+            <span className="tabular-nums">My Schedule ({scheduleEvents.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('feed')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-2 shrink-0 ${
               activeTab === 'feed'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
             }`}
           >
-            <Sparkles className="w-4 h-4" />
+            <Compass className="w-4 h-4" strokeWidth={1.5} />
             <span>Campus Feed</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('clubs')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-2 shrink-0 ${
               activeTab === 'clubs'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
             }`}
           >
-            <Users className="w-4 h-4" />
+            <Users className="w-4 h-4" strokeWidth={1.5} />
             <span>Clubs Directory</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-2 shrink-0 ${
               activeTab === 'settings'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                : 'text-ink-secondary hover:text-ink-primary hover:bg-elevated'
             }`}
           >
-            <Settings className="w-4 h-4" />
+            <Settings className="w-4 h-4" strokeWidth={1.5} />
             <span>Account Settings</span>
           </button>
         </div>
@@ -487,59 +480,62 @@ function DashboardContent() {
         {/* TAB 1: MY SCHEDULE */}
         {activeTab === 'schedule' && (
           <div className="space-y-6">
-            {/* View Mode Toggle & Sub-filters */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-surface border border-hairline">
                 <button
                   type="button"
                   onClick={() => setScheduleViewType('calendar')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
                     scheduleViewType === 'calendar'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                      : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>Interactive Calendar</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setScheduleViewType('cards')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
                     scheduleViewType === 'cards'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                      : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  <List className="w-3.5 h-3.5" />
+                  <List className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>Agenda Cards</span>
                 </button>
               </div>
 
               {scheduleViewType === 'cards' ? (
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-surface border border-hairline">
                   <button
                     type="button"
                     onClick={() => setScheduleFilter('upcoming')}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                      scheduleFilter === 'upcoming' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    className={`px-3 py-1 rounded-md text-xs font-medium transition tabular-nums ${
+                      scheduleFilter === 'upcoming'
+                        ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                        : 'text-ink-secondary hover:text-ink-primary'
                     }`}
                   >
-                    Upcoming ({scheduleEvents.filter(ev => new Date(ev.end_time) >= new Date()).length})
+                    Upcoming ({scheduleEvents.filter((ev) => new Date(ev.end_time) >= new Date()).length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setScheduleFilter('past')}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                      scheduleFilter === 'past' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    className={`px-3 py-1 rounded-md text-xs font-medium transition ${
+                      scheduleFilter === 'past'
+                        ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                        : 'text-ink-secondary hover:text-ink-primary'
                     }`}
                   >
                     Past History
                   </button>
                 </div>
               ) : (
-                <span className="text-xs text-slate-500">
-                  Month, Week & Agenda views with 1-click RSVP
+                <span className="text-xs text-ink-secondary">
+                  Month, Week &amp; Agenda views with 1-click RSVP
                 </span>
               )}
             </div>
@@ -547,18 +543,18 @@ function DashboardContent() {
             {scheduleViewType === 'calendar' ? (
               <WebCalendarView initialEvents={scheduleEvents} mode="dashboard" />
             ) : loadingData ? (
-              <div className="py-16 text-center text-xs text-slate-400">Loading your schedule...</div>
+              <div className="py-16 text-center text-xs text-ink-secondary">Loading your schedule...</div>
             ) : filteredSchedule.length === 0 ? (
-              <div className="py-16 text-center rounded-2xl border border-slate-800 bg-slate-900/40 p-8 space-y-3">
-                <CalendarIcon className="w-12 h-12 text-slate-600 mx-auto" />
-                <h3 className="text-sm font-bold text-white">No {scheduleFilter} RSVPs</h3>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  Browse the campus feed or explore public club events to add workshops, parties, and free food to your calendar.
+              <div className="py-16 text-center rounded-xl border border-hairline bg-surface p-8 space-y-3">
+                <CalendarIcon className="w-10 h-10 text-ink-muted mx-auto" strokeWidth={1.5} />
+                <h3 className="text-sm font-semibold text-ink-primary">No {scheduleFilter} RSVPs</h3>
+                <p className="text-xs text-ink-secondary max-w-sm mx-auto">
+                  Browse the campus feed or explore public club events to add workshops and socials to your calendar.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('feed')}
-                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition"
+                  className="px-4 py-2 rounded-lg bg-accent-primary hover:bg-accent-hover text-xs font-semibold text-accent-on-primary transition"
                 >
                   Explore Campus Events
                 </button>
@@ -581,44 +577,51 @@ function DashboardContent() {
                   return (
                     <div
                       key={ev.id}
-                      className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between space-y-4 shadow-md"
+                      className="p-5 rounded-xl bg-surface border border-hairline hover:border-accent-primary transition flex flex-col justify-between space-y-4"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-mono text-indigo-400 font-semibold">
+                          <span className="text-xs font-mono text-accent-primary font-semibold tabular-nums">
                             {formattedDate} • {formattedTime}
                           </span>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold inline-flex items-center gap-1 ${
                               status === 'going'
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                ? 'bg-status-success-tint text-status-success'
+                                : 'bg-status-warning-tint text-status-warning'
                             }`}
                           >
-                            {status === 'going' ? '✓ Going' : '★ Interested'}
+                            {status === 'going' ? (
+                              <>
+                                <Check className="w-2.5 h-2.5" strokeWidth={2} /> Going
+                              </>
+                            ) : (
+                              <>
+                                <Star className="w-2.5 h-2.5" strokeWidth={1.5} /> Interested
+                              </>
+                            )}
                           </span>
                         </div>
 
                         <Link href={`/e/${ev.id}`} className="block group">
-                          <h4 className="text-base font-bold text-white group-hover:text-indigo-400 transition-colors line-clamp-1">
+                          <h4 className="text-base font-semibold text-ink-primary group-hover:text-accent-primary transition-colors line-clamp-1">
                             {ev.title}
                           </h4>
-                          <p className="text-xs text-slate-400 truncate mt-0.5">
+                          <p className="text-xs text-ink-secondary truncate mt-0.5">
                             {ev.primary_club?.name || 'Club'} • {ev.location_name}
                           </p>
                         </Link>
                       </div>
 
-                      {/* Action buttons */}
-                      <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                      <div className="pt-3 border-t border-hairline flex items-center justify-between text-xs">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleUpdateRsvp(ev.id, 'going')}
                             className={`px-2.5 py-1 rounded-lg font-semibold transition ${
                               status === 'going'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-800 text-slate-400 hover:text-white'
+                                ? 'bg-status-success text-accent-on-primary'
+                                : 'bg-elevated text-ink-secondary hover:text-ink-primary'
                             }`}
                           >
                             Going
@@ -628,8 +631,8 @@ function DashboardContent() {
                             onClick={() => handleUpdateRsvp(ev.id, 'interested')}
                             className={`px-2.5 py-1 rounded-lg font-semibold transition ${
                               status === 'interested'
-                                ? 'bg-amber-600 text-white'
-                                : 'bg-slate-800 text-slate-400 hover:text-white'
+                                ? 'bg-accent-primary text-accent-on-primary'
+                                : 'bg-elevated text-ink-secondary hover:text-ink-primary'
                             }`}
                           >
                             Interested
@@ -637,7 +640,7 @@ function DashboardContent() {
                           <button
                             type="button"
                             onClick={() => handleUpdateRsvp(ev.id, 'none')}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800/60 text-slate-500 hover:text-rose-400 transition"
+                            className="px-2.5 py-1 rounded-lg bg-elevated text-ink-secondary hover:text-status-destructive transition"
                             title="Cancel RSVP"
                           >
                             Remove
@@ -646,9 +649,9 @@ function DashboardContent() {
 
                         <Link
                           href={`/e/${ev.id}`}
-                          className="font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                          className="font-semibold text-accent-primary hover:underline flex items-center gap-1"
                         >
-                          Pass & Info <ChevronRight className="w-3.5 h-3.5" />
+                          Pass &amp; Info <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </Link>
                       </div>
                     </div>
@@ -663,15 +666,14 @@ function DashboardContent() {
         {activeTab === 'feed' && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-              {/* Category Filter Chips */}
-              <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-none">
+              <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
                 <button
                   type="button"
                   onClick={() => setFeedFilter('all')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition border ${
                     feedFilter === 'all'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-accent-primary text-accent-on-primary border-accent-primary font-semibold'
+                      : 'bg-surface border-hairline text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
                   All Campus Events
@@ -679,47 +681,49 @@ function DashboardContent() {
                 <button
                   type="button"
                   onClick={() => setFeedFilter('food')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 border ${
                     feedFilter === 'food'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-accent-primary text-accent-on-primary border-accent-primary font-semibold'
+                      : 'bg-surface border-hairline text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  🍕 Free Food
+                  <Utensils className="w-3 h-3" strokeWidth={1.5} />
+                  Free Food
                 </button>
                 <button
                   type="button"
                   onClick={() => setFeedFilter('career')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 border ${
                     feedFilter === 'career'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-accent-primary text-accent-on-primary border-accent-primary font-semibold'
+                      : 'bg-surface border-hairline text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  💼 Career & Workshops
+                  <Briefcase className="w-3 h-3" strokeWidth={1.5} />
+                  Career &amp; Workshops
                 </button>
                 <button
                   type="button"
                   onClick={() => setFeedFilter('social')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 border ${
                     feedFilter === 'social'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-accent-primary text-accent-on-primary border-accent-primary font-semibold'
+                      : 'bg-surface border-hairline text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  🎉 Socials & Mixers
+                  <Users className="w-3 h-3" strokeWidth={1.5} />
+                  Socials &amp; Mixers
                 </button>
               </div>
 
-              {/* Feed Search */}
               <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" strokeWidth={1.5} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter campus feed..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-surface border border-hairline text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-accent-primary"
                 />
               </div>
             </div>
@@ -738,69 +742,74 @@ function DashboardContent() {
                 return (
                   <div
                     key={ev.id}
-                    className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between shadow-lg"
+                    className="rounded-xl bg-surface border border-hairline overflow-hidden flex flex-col justify-between"
                   >
                     <div>
-                      {/* Flyer / Header */}
-                      <div className="relative aspect-[16/9] w-full bg-slate-800">
+                      <div className="relative aspect-[16/9] w-full bg-elevated">
                         {ev.flyer_image_url ? (
                           <img src={ev.flyer_image_url} alt={ev.title} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-slate-600 text-xs font-bold">
+                          <div className="w-full h-full flex items-center justify-center bg-elevated text-ink-secondary text-xs font-medium px-4 text-center">
                             {ev.title}
                           </div>
                         )}
-                        <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/80 backdrop-blur-md text-[10px] font-bold text-white">
+                        <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-surface border border-hairline text-[10px] font-semibold text-ink-primary tabular-nums">
                           {formattedDate}
                         </div>
                       </div>
 
                       <div className="p-4 space-y-2">
-                        <p className="text-xs font-semibold text-indigo-400 truncate">
+                        <p className="text-xs font-semibold text-accent-primary truncate">
                           {ev.primary_club?.name || 'Club'}
                         </p>
                         <Link href={`/e/${ev.id}`}>
-                          <h4 className="text-sm font-bold text-white hover:text-indigo-300 transition line-clamp-1">
+                          <h4 className="text-sm font-semibold text-ink-primary hover:text-accent-primary transition line-clamp-1">
                             {ev.title}
                           </h4>
                         </Link>
-                        <p className="text-xs text-slate-400 line-clamp-2">{ev.description}</p>
+                        <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">{ev.description}</p>
                       </div>
                     </div>
 
-                    <div className="p-4 pt-0 border-t border-slate-800/80 flex items-center justify-between mt-3 pt-3">
+                    <div className="p-4 border-t border-hairline flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleUpdateRsvp(ev.id, isGoing ? 'none' : 'going')}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
                             isGoing
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                              ? 'bg-status-success text-accent-on-primary'
+                              : 'bg-accent-primary hover:bg-accent-hover text-accent-on-primary'
                           }`}
                         >
-                          {isGoing ? '✓ Going' : '+ RSVP'}
+                          {isGoing ? (
+                            <>
+                              <Check className="w-3 h-3" strokeWidth={2} /> Going
+                            </>
+                          ) : (
+                            '+ RSVP'
+                          )}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleUpdateRsvp(ev.id, isInterested ? 'none' : 'interested')}
-                          className={`p-1.5 rounded-lg text-xs transition ${
+                          className={`p-1.5 rounded-lg text-xs transition border ${
                             isInterested
-                              ? 'bg-amber-600 text-white'
-                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                              ? 'bg-accent-soft border-accent-primary text-accent-primary'
+                              : 'bg-elevated border-hairline text-ink-secondary hover:text-ink-primary'
                           }`}
                           title="Star as Interested"
                         >
-                          <Star className="w-3.5 h-3.5" />
+                          <Star className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
                       </div>
 
                       <Link
                         href={`/e/${ev.id}`}
-                        className="text-xs text-slate-400 hover:text-white font-medium flex items-center gap-1"
+                        className="text-xs text-ink-secondary hover:text-ink-primary font-medium flex items-center gap-1"
                       >
-                        Details <ChevronRight className="w-3 h-3" />
+                        Details <ChevronRight className="w-3 h-3" strokeWidth={1.5} />
                       </Link>
                     </div>
                   </div>
@@ -814,8 +823,8 @@ function DashboardContent() {
         {activeTab === 'clubs' && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-base font-bold text-white">Registered Campus Organizations</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h3 className="text-base font-semibold text-ink-primary">Registered Campus Organizations</h3>
+              <p className="text-xs text-ink-secondary mt-0.5">
                 Follow clubs to have their workshops and social events automatically appear in your schedule feed.
               </p>
             </div>
@@ -827,10 +836,10 @@ function DashboardContent() {
                 return (
                   <div
                     key={club.id}
-                    className="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-4 shadow-sm"
+                    className="p-5 rounded-xl bg-surface border border-hairline flex flex-col justify-between space-y-4"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden shrink-0 flex items-center justify-center font-bold text-white text-base">
+                      <div className="w-12 h-12 rounded-full bg-accent-soft border border-hairline overflow-hidden shrink-0 flex items-center justify-center font-semibold text-accent-primary text-base">
                         {club.avatar_url ? (
                           <img src={club.avatar_url} alt={club.name} className="w-full h-full object-cover" />
                         ) : (
@@ -840,38 +849,43 @@ function DashboardContent() {
 
                       <div className="truncate flex-1">
                         <Link href={`/c/${club.slug}`}>
-                          <h4 className="text-sm font-bold text-white hover:text-indigo-400 transition-colors truncate">
+                          <h4 className="text-sm font-semibold text-ink-primary hover:text-accent-primary transition-colors truncate">
                             {club.name}
                           </h4>
                         </Link>
                         {club.is_verified && (
-                          <span className="text-[10px] text-sky-400 font-semibold block">✓ Verified Campus Club</span>
+                          <span className="text-[10px] text-accent-primary font-medium inline-flex items-center gap-1 mt-0.5">
+                            <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} /> Verified Campus Club
+                          </span>
                         )}
-                        <p className="text-xs text-slate-400 line-clamp-2 mt-1">
+                        <p className="text-xs text-ink-secondary line-clamp-2 mt-1">
                           {club.description || 'Student organization on campus.'}
                         </p>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                    <div className="pt-3 border-t border-hairline flex items-center justify-between">
                       <button
                         type="button"
                         onClick={() => handleToggleFollowClub(club)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 border ${
                           isFollowed
-                            ? 'bg-slate-800 text-slate-300 hover:bg-rose-500/10 hover:text-rose-400'
-                            : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                            ? 'bg-elevated border-hairline text-ink-primary hover:border-status-destructive hover:text-status-destructive'
+                            : 'bg-accent-primary border-accent-primary hover:bg-accent-hover text-accent-on-primary'
                         }`}
                       >
-                        <Heart className={`w-3.5 h-3.5 ${isFollowed ? 'fill-current text-rose-400' : ''}`} />
+                        <Heart
+                          className={`w-3.5 h-3.5 ${isFollowed ? 'fill-current text-accent-primary' : ''}`}
+                          strokeWidth={1.5}
+                        />
                         <span>{isFollowed ? 'Following' : 'Follow Club'}</span>
                       </button>
 
                       <Link
                         href={`/c/${club.slug}`}
-                        className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1"
+                        className="text-xs font-medium text-ink-secondary hover:text-ink-primary flex items-center gap-1"
                       >
-                        Profile <ChevronRight className="w-3.5 h-3.5" />
+                        Profile <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </Link>
                     </div>
                   </div>
@@ -881,59 +895,138 @@ function DashboardContent() {
           </div>
         )}
 
-        {/* TAB 4: ACCOUNT SETTINGS & DANGER ZONE */}
+        {/* TAB 4: ACCOUNT SETTINGS, APPEARANCE & DANGER ZONE */}
         {activeTab === 'settings' && (
-          <div className="space-y-8 max-w-3xl">
+          <div className="space-y-6 max-w-3xl">
             {/* Account Info Card */}
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5">
+            <div className="p-6 rounded-xl bg-surface border border-hairline space-y-5">
               <div>
-                <h3 className="text-base font-bold text-white">Account Profile</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h3 className="text-base font-semibold text-ink-primary">Account Profile</h3>
+                <p className="text-xs text-ink-secondary mt-0.5">
                   Your university identity and campus affiliation profile
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                <div className="p-4 rounded-lg bg-app border border-hairline">
+                  <span className="text-[10px] font-semibold text-ink-secondary uppercase tracking-wider block">
                     Full Name
                   </span>
-                  <p className="text-sm font-bold text-white mt-1">{user.name || 'Student'}</p>
+                  <p className="text-sm font-semibold text-ink-primary mt-1">{user.name || 'Student'}</p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                <div className="p-4 rounded-lg bg-app border border-hairline">
+                  <span className="text-[10px] font-semibold text-ink-secondary uppercase tracking-wider block">
                     Primary Email
                   </span>
-                  <p className="text-sm font-bold text-white mt-1">{user.email}</p>
+                  <p className="text-sm font-semibold text-ink-primary mt-1">{user.email}</p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                <div className="p-4 rounded-lg bg-app border border-hairline">
+                  <span className="text-[10px] font-semibold text-ink-secondary uppercase tracking-wider block">
                     Verified Campus Email
                   </span>
-                  <p className="text-sm font-bold text-sky-400 mt-1">
+                  <p className="text-sm font-semibold text-accent-primary mt-1">
                     {user.edu_email || 'Not connected'}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                <div className="p-4 rounded-lg bg-app border border-hairline">
+                  <span className="text-[10px] font-semibold text-ink-secondary uppercase tracking-wider block">
                     Account Status
                   </span>
-                  <p className="text-sm font-bold text-emerald-400 mt-1">Active Campus Member</p>
+                  <p className="text-sm font-semibold text-status-success mt-1">Active Campus Member</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Quiet Appearance Settings Card */}
+            <div className="p-6 rounded-xl bg-surface border border-hairline space-y-5">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-ink-secondary" strokeWidth={1.5} />
+                <div>
+                  <h3 className="text-base font-semibold text-ink-primary">Appearance</h3>
+                  <p className="text-xs text-ink-secondary">
+                    Choose your color mode and surface palette
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {/* Color Mode Segmented Control */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-ink-secondary block">Color Mode</label>
+                  <div className="inline-flex w-full sm:w-auto p-1 rounded-lg bg-elevated border border-hairline gap-1">
+                    {(['system', 'light', 'dark'] as ColorModePreference[]).map((mKey) => {
+                      const active = colorMode === mKey;
+                      return (
+                        <button
+                          key={mKey}
+                          type="button"
+                          onClick={() => setColorMode(mKey)}
+                          className={`flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-medium capitalize transition ${
+                            active
+                              ? 'bg-accent-primary text-accent-on-primary font-semibold'
+                              : 'text-ink-secondary hover:text-ink-primary'
+                          }`}
+                        >
+                          {mKey}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Theme Palette Swatches */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-ink-secondary block">Theme Palette</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(['botanical', 'coastal'] as ThemePaletteKey[]).map((pKey) => {
+                      const meta = THEME_PALETTE_META[pKey];
+                      const selected = palette === pKey;
+                      return (
+                        <button
+                          key={pKey}
+                          type="button"
+                          onClick={() => setPalette(pKey)}
+                          className={`p-3.5 rounded-lg border text-left transition flex items-center justify-between gap-3 ${
+                            selected
+                              ? 'bg-accent-soft border-accent-primary'
+                              : 'bg-app border-hairline hover:border-ink-muted'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-1 shrink-0">
+                              {meta.swatches.map((hex, idx) => (
+                                <span
+                                  key={idx}
+                                  className="w-3.5 h-3.5 rounded-full border border-hairline inline-block"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-ink-primary truncate">{meta.label}</p>
+                              <p className="text-[11px] text-ink-secondary truncate">{meta.name}</p>
+                            </div>
+                          </div>
+                          {selected && <Check className="w-4 h-4 text-accent-primary shrink-0" strokeWidth={1.5} />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* DANGER ZONE CARD */}
-            <div id="delete-account" className="p-6 rounded-2xl bg-rose-950/10 border border-rose-500/30 space-y-4">
-              <div className="flex items-center gap-2.5 text-rose-400">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 className="text-base font-bold text-rose-400">Danger Zone</h3>
+            <div id="delete-account" className="p-6 rounded-xl bg-surface border border-status-destructive/40 space-y-4">
+              <div className="flex items-center gap-2.5 text-status-destructive">
+                <AlertTriangle className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+                <h3 className="text-base font-semibold text-status-destructive">Danger Zone</h3>
               </div>
 
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-ink-secondary leading-relaxed">
                 Permanently delete your ClubHub account and all associated personal data. This will cancel all your event RSVPs, invalidate your check-in passes, revoke your calendar subscription feed, and remove your club memberships.
               </p>
 
@@ -945,35 +1038,35 @@ function DashboardContent() {
                     setDeleteError(null);
                     setShowDeleteModal(true);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/40 text-xs font-bold transition flex items-center gap-2 shadow-sm"
+                  className="px-4 py-2 rounded-lg bg-status-destructive-tint hover:bg-status-destructive hover:text-accent-on-primary text-status-destructive border border-status-destructive/40 text-xs font-semibold transition flex items-center gap-2"
                 >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Delete Account & Data</span>
+                  <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Delete Account &amp; Data</span>
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* GitHub-Style Account Deletion Modal */}
+        {/* Account Deletion Modal */}
         {showDeleteModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
             <div
-              className="relative w-full max-w-lg bg-slate-900 border border-rose-500/30 rounded-2xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150"
+              className="relative w-full max-w-lg bg-surface border border-hairline rounded-xl p-6 shadow-modal space-y-5"
               role="dialog"
               aria-modal="true"
               aria-labelledby="delete-modal-title"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 flex items-center justify-center text-rose-400 shrink-0">
-                    <AlertTriangle className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-full bg-status-destructive-tint flex items-center justify-center text-status-destructive shrink-0">
+                    <AlertTriangle className="w-5 h-5" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h3 id="delete-modal-title" className="text-base font-bold text-white">
-                      Delete Account & Personal Data
+                    <h3 id="delete-modal-title" className="text-base font-semibold text-ink-primary">
+                      Delete Account &amp; Personal Data
                     </h3>
-                    <p className="text-xs text-rose-400 font-medium">Irreversible destructive action</p>
+                    <p className="text-xs text-status-destructive font-medium">Irreversible destructive action</p>
                   </div>
                 </div>
 
@@ -981,18 +1074,18 @@ function DashboardContent() {
                   type="button"
                   onClick={() => !isDeleting && setShowDeleteModal(false)}
                   disabled={isDeleting}
-                  className="text-slate-400 hover:text-white p-1 rounded-lg transition"
+                  className="text-ink-secondary hover:text-ink-primary p-1 rounded-lg transition"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" strokeWidth={1.5} />
                 </button>
               </div>
 
-              <div className="p-4 rounded-xl bg-rose-950/20 border border-rose-500/20 space-y-2.5">
-                <p className="text-xs font-semibold text-rose-300">
+              <div className="p-4 rounded-lg bg-app border border-hairline space-y-2.5">
+                <p className="text-xs font-semibold text-ink-primary">
                   You are about to permanently delete:
                 </p>
-                <ul className="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
-                  <li>All event RSVPs (Going & Interested) will be permanently canceled</li>
+                <ul className="text-xs text-ink-secondary space-y-1.5 list-disc list-inside">
+                  <li>All event RSVPs (Going &amp; Interested) will be permanently canceled</li>
                   <li>Digital check-in passes and QR entry codes will be invalidated</li>
                   <li>Live calendar sync feed token will be revoked immediately</li>
                   <li>All club memberships and officer roles will be removed</li>
@@ -1000,8 +1093,8 @@ function DashboardContent() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs text-slate-300 block">
-                  To confirm, type <span className="font-bold text-white bg-slate-800 px-1.5 py-0.5 rounded">delete my account</span> below:
+                <label className="text-xs text-ink-secondary block">
+                  To confirm, type <span className="font-semibold text-ink-primary bg-elevated px-1.5 py-0.5 rounded">delete my account</span> below:
                 </label>
                 <input
                   type="text"
@@ -1011,13 +1104,13 @@ function DashboardContent() {
                   disabled={isDeleting}
                   autoComplete="off"
                   autoCapitalize="none"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-app border border-hairline text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-status-destructive transition"
                 />
               </div>
 
               {deleteError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                <div className="p-3 rounded-lg bg-status-destructive-tint border border-status-destructive/40 text-xs text-status-destructive flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>{deleteError}</span>
                 </div>
               )}
@@ -1027,7 +1120,7 @@ function DashboardContent() {
                   type="button"
                   onClick={() => setShowDeleteModal(false)}
                   disabled={isDeleting}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition"
+                  className="px-4 py-2 rounded-lg bg-elevated border border-hairline hover:border-ink-muted text-xs font-medium text-ink-primary transition"
                 >
                   Cancel
                 </button>
@@ -1035,20 +1128,20 @@ function DashboardContent() {
                   type="button"
                   onClick={handleDeleteAccount}
                   disabled={!isDeleteAllowed || isDeleting}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+                  className={`px-5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 ${
                     isDeleteAllowed && !isDeleting
-                      ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/30'
-                      : 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                      ? 'bg-status-destructive text-accent-on-primary'
+                      : 'bg-elevated text-ink-muted cursor-not-allowed opacity-60'
                   }`}
                 >
                   {isDeleting ? (
                     <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                       <span>Deleting Account...</span>
                     </>
                   ) : (
                     <>
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>Delete Account Permanently</span>
                     </>
                   )}
@@ -1066,8 +1159,8 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-app text-ink-primary flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

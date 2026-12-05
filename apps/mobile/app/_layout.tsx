@@ -6,7 +6,7 @@ import { ThemeProvider, useAppTheme } from '../lib/theme-context';
 
 function RootNavigator() {
   const { user, isLoading } = useAuth();
-  const { scheme } = useAppTheme();
+  const { tokens, resolvedMode } = useAppTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -18,19 +18,18 @@ function RootNavigator() {
     }
   }, [user, isLoading, segments, router]);
 
-  const isLightBg = scheme.background === '#FAF5EF' || scheme.background === '#F8FAFC';
-
   return (
     <>
-      <StatusBar style={isLightBg ? 'dark' : 'light'} />
+      <StatusBar style={resolvedMode === 'light' ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: scheme.surface },
-          headerTintColor: scheme.text,
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerStyle: { backgroundColor: tokens.bgSurface },
+          headerTintColor: tokens.textPrimary,
+          headerTitleStyle: { fontWeight: '600' },
+          headerShadowVisible: false,
           headerBackTitle: 'Back',
           headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: scheme.background },
+          contentStyle: { backgroundColor: tokens.bgApp },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
@@ -42,8 +41,8 @@ function RootNavigator() {
             presentation: 'card',
             headerBackTitle: 'Back',
             headerBackButtonDisplayMode: 'minimal',
-            headerStyle: { backgroundColor: scheme.surface },
-            headerTintColor: scheme.text,
+            headerStyle: { backgroundColor: tokens.bgSurface },
+            headerTintColor: tokens.textPrimary,
           }}
         />
         <Stack.Screen
@@ -53,8 +52,8 @@ function RootNavigator() {
             presentation: 'card',
             headerBackTitle: 'Back',
             headerBackButtonDisplayMode: 'minimal',
-            headerStyle: { backgroundColor: scheme.surface },
-            headerTintColor: scheme.text,
+            headerStyle: { backgroundColor: tokens.bgSurface },
+            headerTintColor: tokens.textPrimary,
           }}
         />
         <Stack.Screen
@@ -62,8 +61,8 @@ function RootNavigator() {
           options={{
             title: 'Create Event',
             presentation: 'modal',
-            headerStyle: { backgroundColor: scheme.surface },
-            headerTintColor: scheme.text,
+            headerStyle: { backgroundColor: tokens.bgSurface },
+            headerTintColor: tokens.textPrimary,
           }}
         />
         <Stack.Screen
@@ -71,8 +70,8 @@ function RootNavigator() {
           options={{
             title: 'Scan QR',
             presentation: 'modal',
-            headerStyle: { backgroundColor: scheme.surface },
-            headerTintColor: scheme.text,
+            headerStyle: { backgroundColor: tokens.bgSurface },
+            headerTintColor: tokens.textPrimary,
           }}
         />
       </Stack>

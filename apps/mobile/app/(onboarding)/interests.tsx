@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { DEFAULT_INTEREST_TAGS } from '@clubhub/shared';
 import { apiClient } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
+import { useAppTheme } from '../../lib/theme-context';
 
 export default function InterestsScreen() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
+  const { tokens } = useAppTheme();
   const [selectedTags, setSelectedTags] = useState<string[]>(user?.interest_tags || []);
   const [saving, setSaving] = useState(false);
 
   const toggleTag = (tag: string) => {
     if (selectedTags.includes(tag)) {
       setSelectedTags(selectedTags.filter((t) => t !== tag));
-    } else {
-      if (selectedTags.length < 5) {
-        setSelectedTags([...selectedTags, tag]);
-      }
+    } else if (selectedTags.length < 5) {
+      setSelectedTags([...selectedTags, tag]);
     }
   };
 
@@ -37,10 +38,10 @@ export default function InterestsScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: tokens.bgApp }]}>
       <View style={styles.content}>
-        <Text style={styles.title}>What are you into?</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: tokens.textPrimary }]}>What are you into?</Text>
+        <Text style={[styles.subtitle, { color: tokens.textSecondary }]}>
           Select 3 to 5 interests to rank the most relevant club events and collabs on your Discover feed.
         </Text>
 
@@ -50,12 +51,29 @@ export default function InterestsScreen() {
             return (
               <TouchableOpacity
                 key={tag}
-                style={[styles.tagPill, isSelected && styles.tagPillSelected]}
+                style={[
+                  styles.tagPill,
+                  {
+                    backgroundColor: isSelected ? tokens.accentPrimary : tokens.bgSurface,
+                    borderColor: isSelected ? tokens.accentPrimary : tokens.borderHairline,
+                  },
+                ]}
                 onPress={() => toggleTag(tag)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.tagText, isSelected && styles.tagTextSelected]}>
-                  {isSelected ? '✓ ' : '+ '} {tag}
+                <Ionicons
+                  name={isSelected ? 'checkmark' : 'add'}
+                  size={14}
+                  color={isSelected ? tokens.accentOnPrimary : tokens.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.tagText,
+                    { color: isSelected ? tokens.accentOnPrimary : tokens.textPrimary },
+                    isSelected && { fontWeight: '600' },
+                  ]}
+                >
+                  {tag}
                 </Text>
               </TouchableOpacity>
             );
@@ -63,17 +81,21 @@ export default function InterestsScreen() {
         </ScrollView>
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.countText}>{selectedTags.length} of 5 selected</Text>
+      <View style={[styles.footer, { borderTopColor: tokens.borderHairline, backgroundColor: tokens.bgApp }]}>
+        <Text style={[styles.countText, { color: tokens.textSecondary }]}>{selectedTags.length} of 5 selected</Text>
         <TouchableOpacity
-          style={[styles.button, selectedTags.length === 0 && styles.buttonDisabled]}
+          style={[
+            styles.button,
+            { backgroundColor: tokens.accentPrimary },
+            selectedTags.length === 0 && styles.buttonDisabled,
+          ]}
           disabled={selectedTags.length === 0 || saving}
           onPress={handleContinue}
         >
           {saving ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={tokens.accentOnPrimary} />
           ) : (
-            <Text style={styles.buttonText}>Continue ({selectedTags.length})</Text>
+            <Text style={[styles.buttonText, { color: tokens.accentOnPrimary }]}>Continue ({selectedTags.length})</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -84,7 +106,6 @@ export default function InterestsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
     justifyContent: 'space-between',
   },
   content: {
@@ -92,70 +113,56 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#F8FAFC',
+    fontSize: 24,
+    fontWeight: '600',
+    letterSpacing: -0.4,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#94A3B8',
-    lineHeight: 20,
+    lineHeight: 21,
     marginBottom: 24,
   },
   tagGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
     paddingBottom: 20,
   },
   tagPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 24,
-    backgroundColor: '#1E293B',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#334155',
-  },
-  tagPillSelected: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#6366F1',
   },
   tagText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#CBD5E1',
-  },
-  tagTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '500',
   },
   footer: {
     padding: 24,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
-    backgroundColor: '#0F172A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   countText: {
     fontSize: 13,
-    color: '#64748B',
-    fontWeight: '600',
+    fontWeight: '500',
   },
   button: {
-    backgroundColor: '#4F46E5',
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 8,
   },
   buttonDisabled: {
     opacity: 0.4,
   },
   buttonText: {
-    color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
 });

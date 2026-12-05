@@ -4,17 +4,17 @@ import { Compass, Calendar, ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-app text-ink-primary flex items-center justify-center p-6">
       <div className="max-w-md w-full text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mx-auto shadow-xl shadow-blue-500/5">
-          <Compass className="w-10 h-10 animate-pulse" />
+        <div className="w-16 h-16 rounded-xl bg-accent-soft border border-hairline text-accent-primary flex items-center justify-center mx-auto">
+          <Compass className="w-8 h-8" strokeWidth={1.5} />
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink-primary">
             Page or Event Not Found
           </h1>
-          <p className="text-sm text-slate-400 leading-relaxed">
+          <p className="text-sm text-ink-secondary leading-relaxed">
             The event, club, or resource you are looking for may have been moved, rescheduled, or concluded.
           </p>
         </div>
@@ -22,16 +22,16 @@ export default function NotFound() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2 justify-center">
           <Link
             href="/"
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition-colors shadow-lg shadow-blue-600/20"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-accent-primary hover:bg-accent-hover text-accent-on-primary font-semibold text-sm transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
             Back to Discover
           </Link>
           <Link
             href="/calendar"
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-ink-primary font-medium text-sm transition-colors"
           >
-            <Calendar className="w-4 h-4 text-blue-400" />
+            <Calendar className="w-4 h-4 text-accent-primary" strokeWidth={1.5} />
             Campus Calendar
           </Link>
         </div>

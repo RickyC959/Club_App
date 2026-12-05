@@ -16,23 +16,18 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { apiClient } from '../../lib/api';
-import { useAuth } from '../../lib/auth-context';
-import { formatCoHostLabel } from '@clubhub/shared';
 import { useAppTheme } from '../../lib/theme-context';
 import { SkeletonDetail } from '../../components/skeleton';
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAuth();
-  const { scheme, accentColor } = useAppTheme();
-  const primaryColor = accentColor || scheme.primary;
+  const { tokens } = useAppTheme();
 
   const [event, setEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [flyerZoomed, setFlyerZoomed] = useState(false);
 
-  // Announcement Modal State
   const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const [announcementMsg, setAnnouncementMsg] = useState('');
   const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
@@ -63,7 +58,6 @@ export default function EventDetailScreen() {
     const currentStatus = event.user_state?.rsvp_status || 'none';
     if (currentStatus === newStatus) return;
 
-    // Optimistic calculation
     let newGoing = event.going_count;
     let newInterested = event.interested_count;
 
@@ -107,7 +101,7 @@ export default function EventDetailScreen() {
       setShowAnnouncementModal(false);
       setAnnouncementMsg('');
       Alert.alert(
-        'Announcement Sent!',
+        'Announcement Sent',
         'Push notification delivered to all Going & Interested attendees.'
       );
     } catch (err) {
@@ -143,8 +137,8 @@ export default function EventDetailScreen() {
 
   if (!event) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>Event not found.</Text>
+      <View style={[styles.centered, { backgroundColor: tokens.bgApp }]}>
+        <Text style={[styles.errorText, { color: tokens.statusDestructive }]}>Event not found.</Text>
       </View>
     );
   }
@@ -172,7 +166,6 @@ export default function EventDetailScreen() {
   const currentRsvp = event.user_state?.rsvp_status || 'none';
   const isWaitlisted = currentRsvp === 'waitlisted';
 
-  // Capacity calculation
   const hasCapacity = typeof event.max_capacity === 'number' && event.max_capacity > 0;
   const capacityPercent = hasCapacity
     ? Math.min(100, Math.round((event.going_count / event.max_capacity) * 100))
@@ -180,180 +173,176 @@ export default function EventDetailScreen() {
   const isFull = hasCapacity && event.going_count >= event.max_capacity;
 
   return (
-    <View style={[styles.container, { backgroundColor: scheme.background }]}>
-      {/* STICKY OFFICER BAR (If user is host officer) */}
+    <View style={[styles.container, { backgroundColor: tokens.bgApp }]}>
       {isOfficer && (
-        <View style={[styles.officerBar, { backgroundColor: scheme.surface, borderBottomColor: scheme.border }]}>
+        <View style={[styles.officerBar, { backgroundColor: tokens.bgSurface, borderBottomColor: tokens.borderHairline }]}>
           <View style={styles.officerMetrics}>
             <View style={styles.metricItem}>
-              <Text style={[styles.metricVal, { color: scheme.text }]}>{event.going_count}</Text>
-              <Text style={[styles.metricLbl, { color: scheme.textSecondary }]}>Going</Text>
+              <Text style={[styles.metricVal, { color: tokens.textPrimary }]}>{event.going_count}</Text>
+              <Text style={[styles.metricLbl, { color: tokens.textSecondary }]}>Going</Text>
             </View>
-            <View style={[styles.metricDivider, { backgroundColor: scheme.border }]} />
+            <View style={[styles.metricDivider, { backgroundColor: tokens.borderHairline }]} />
             <View style={styles.metricItem}>
-              <Text style={[styles.metricVal, { color: scheme.text }]}>{event.interested_count}</Text>
-              <Text style={[styles.metricLbl, { color: scheme.textSecondary }]}>Interested</Text>
+              <Text style={[styles.metricVal, { color: tokens.textPrimary }]}>{event.interested_count}</Text>
+              <Text style={[styles.metricLbl, { color: tokens.textSecondary }]}>Interested</Text>
             </View>
-            <View style={[styles.metricDivider, { backgroundColor: scheme.border }]} />
+            <View style={[styles.metricDivider, { backgroundColor: tokens.borderHairline }]} />
             <View style={styles.metricItem}>
-              <Text style={[styles.metricVal, { color: scheme.text }]}>{event.checked_in_count || 0}</Text>
-              <Text style={[styles.metricLbl, { color: scheme.textSecondary }]}>Checked-In</Text>
+              <Text style={[styles.metricVal, { color: tokens.textPrimary }]}>{event.checked_in_count || 0}</Text>
+              <Text style={[styles.metricLbl, { color: tokens.textSecondary }]}>Checked-In</Text>
             </View>
           </View>
 
           <View style={styles.officerActions}>
             <TouchableOpacity
-              style={[styles.officerBtn, { backgroundColor: primaryColor }]}
+              style={[styles.officerBtn, { backgroundColor: tokens.accentPrimary }]}
               onPress={() => setShowAnnouncementModal(true)}
             >
-              <Ionicons name="megaphone-outline" size={15} color="#FFFFFF" />
-              <Text style={styles.officerBtnText}>Send Update</Text>
+              <Ionicons name="megaphone-outline" size={15} color={tokens.accentOnPrimary} />
+              <Text style={[styles.officerBtnText, { color: tokens.accentOnPrimary }]}>Send Update</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.officerBtnSecondary, { borderColor: scheme.border, backgroundColor: scheme.background }]}
+              style={[styles.officerBtnSecondary, { borderColor: tokens.borderHairline, backgroundColor: tokens.bgElevated }]}
               onPress={() => router.push('/qr-scanner')}
             >
-              <Ionicons name="scan" size={15} color={primaryColor} />
-              <Text style={[styles.officerBtnSecondaryText, { color: primaryColor }]}>Scan Door QR</Text>
+              <Ionicons name="scan-outline" size={15} color={tokens.accentPrimary} />
+              <Text style={[styles.officerBtnSecondaryText, { color: tokens.accentPrimary }]}>Scan Door QR</Text>
             </TouchableOpacity>
           </View>
         </View>
       )}
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Flyer Image with Zoom on Tap */}
         {event.flyer_image_url ? (
           <TouchableOpacity activeOpacity={0.9} onPress={() => setFlyerZoomed(true)}>
             <Image
               source={{ uri: event.flyer_image_url }}
-              style={styles.flyerImage}
+              style={[styles.flyerImage, { backgroundColor: tokens.bgElevated }]}
               resizeMode="cover"
             />
             <View style={styles.zoomHint}>
-              <Ionicons name="expand" size={14} color="#FFFFFF" />
+              <Ionicons name="expand-outline" size={14} color="#FFFFFF" />
               <Text style={styles.zoomHintText}>Tap to inspect</Text>
             </View>
           </TouchableOpacity>
         ) : (
-          <View style={styles.flyerPlaceholder}>
-            <Ionicons name="calendar-outline" size={48} color="#475569" />
+          <View style={[styles.flyerPlaceholder, { backgroundColor: tokens.bgElevated }]}>
+            <Ionicons name="calendar-outline" size={48} color={tokens.textMuted} />
           </View>
         )}
 
         <View style={styles.detailsContainer}>
-          {/* Co-Host Badge Stack (Club A × Club B) */}
           <View style={styles.hostStackContainer}>
             <TouchableOpacity
-              style={styles.hostBadge}
+              style={[styles.hostBadge, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
               onPress={() => router.push(`/club/${event.primary_club.slug}`)}
             >
-              <View style={styles.hostAvatar}>
+              <View style={[styles.hostAvatar, { backgroundColor: tokens.accentSoftTint }]}>
                 {event.primary_club.avatar_url ? (
                   <Image
                     source={{ uri: event.primary_club.avatar_url }}
                     style={styles.avatarImg}
                   />
                 ) : (
-                  <Text style={styles.avatarText}>
+                  <Text style={[styles.avatarText, { color: tokens.accentPrimary }]}>
                     {event.primary_club.name.substring(0, 2).toUpperCase()}
                   </Text>
                 )}
               </View>
-              <Text style={styles.hostName}>{event.primary_club.name}</Text>
+              <Text style={[styles.hostName, { color: tokens.textPrimary }]}>{event.primary_club.name}</Text>
             </TouchableOpacity>
 
             {event.co_hosts && event.co_hosts.map((coHost: any) => (
               <React.Fragment key={coHost.id}>
-                <Text style={styles.collabX}>×</Text>
+                <Text style={[styles.collabX, { color: tokens.textSecondary }]}>×</Text>
                 <TouchableOpacity
-                  style={styles.hostBadge}
+                  style={[styles.hostBadge, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
                   onPress={() => router.push(`/club/${coHost.slug}`)}
                 >
-                  <View style={styles.hostAvatar}>
+                  <View style={[styles.hostAvatar, { backgroundColor: tokens.accentSoftTint }]}>
                     {coHost.avatar_url ? (
                       <Image source={{ uri: coHost.avatar_url }} style={styles.avatarImg} />
                     ) : (
-                      <Text style={styles.avatarText}>
+                      <Text style={[styles.avatarText, { color: tokens.accentPrimary }]}>
                         {coHost.name.substring(0, 2).toUpperCase()}
                       </Text>
                     )}
                   </View>
-                  <Text style={styles.hostName}>{coHost.name}</Text>
+                  <Text style={[styles.hostName, { color: tokens.textPrimary }]}>{coHost.name}</Text>
                 </TouchableOpacity>
               </React.Fragment>
             ))}
           </View>
 
-          {/* Title */}
-          <Text style={styles.title}>{event.title}</Text>
+          <Text style={[styles.title, { color: tokens.textPrimary }]}>{event.title}</Text>
 
-          {/* Perks Row */}
           {event.perks && event.perks.length > 0 && (
             <View style={styles.perksRow}>
               {event.perks.map((perk: string, idx: number) => (
-                <View key={idx} style={styles.perkBadge}>
-                  <Ionicons name="sparkles" size={12} color="#FBBF24" />
-                  <Text style={styles.perkBadgeText}>{perk}</Text>
+                <View key={idx} style={[styles.perkBadge, { backgroundColor: tokens.accentSoftTint, borderColor: tokens.borderHairline }]}>
+                  <Ionicons name="sparkles-outline" size={12} color={tokens.accentPrimary} />
+                  <Text style={[styles.perkBadgeText, { color: tokens.accentPrimary }]}>{perk}</Text>
                 </View>
               ))}
             </View>
           )}
 
-          {/* Date & Time Card */}
-          <View style={styles.infoRow}>
-            <View style={styles.infoIconBox}>
-              <Ionicons name="calendar-outline" size={20} color="#818CF8" />
+          <View style={[styles.infoRow, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
+            <View style={[styles.infoIconBox, { backgroundColor: tokens.bgElevated }]}>
+              <Ionicons name="calendar-outline" size={18} color={tokens.accentPrimary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.infoMainText}>{formattedDate}</Text>
-              <Text style={styles.infoSubText}>
+              <Text style={[styles.infoMainText, { color: tokens.textPrimary }]}>{formattedDate}</Text>
+              <Text style={[styles.infoSubText, { color: tokens.textSecondary }]}>
                 {formattedStartTime} – {formattedEndTime}
               </Text>
             </View>
             <TouchableOpacity onPress={handleShare}>
-              <Ionicons name="share-outline" size={20} color="#94A3B8" />
+              <Ionicons name="share-outline" size={20} color={tokens.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          {/* Location Card */}
-          <TouchableOpacity style={styles.infoRow} onPress={openInMaps} activeOpacity={0.7}>
-            <View style={styles.infoIconBox}>
-              <Ionicons name="location-outline" size={20} color="#818CF8" />
+          <TouchableOpacity
+            style={[styles.infoRow, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}
+            onPress={openInMaps}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.infoIconBox, { backgroundColor: tokens.bgElevated }]}>
+              <Ionicons name="location-outline" size={18} color={tokens.accentPrimary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.infoMainText}>{event.location_name}</Text>
+              <Text style={[styles.infoMainText, { color: tokens.textPrimary }]}>{event.location_name}</Text>
               {event.location_address ? (
-                <Text style={styles.infoSubText}>{event.location_address}</Text>
+                <Text style={[styles.infoSubText, { color: tokens.textSecondary }]}>{event.location_address}</Text>
               ) : null}
             </View>
-            <Ionicons name="navigate-outline" size={18} color="#818CF8" />
+            <Ionicons name="navigate-outline" size={18} color={tokens.accentPrimary} />
           </TouchableOpacity>
 
-          {/* Capacity Progress Bar (if capacity set) */}
           {hasCapacity && (
-            <View style={styles.capacityCard}>
+            <View style={[styles.capacityCard, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
               <View style={styles.capacityHeader}>
-                <Text style={styles.capacityTitle}>Capacity</Text>
-                <Text style={styles.capacityCount}>
+                <Text style={[styles.capacityTitle, { color: tokens.textPrimary }]}>Capacity</Text>
+                <Text style={[styles.capacityCount, { color: tokens.textSecondary }]}>
                   {event.going_count} / {event.max_capacity} spots
                 </Text>
               </View>
-              <View style={styles.progressBarBg}>
+              <View style={[styles.progressBarBg, { backgroundColor: tokens.bgElevated }]}>
                 <View
                   style={[
                     styles.progressBarFill,
                     {
                       width: `${capacityPercent}%`,
-                      backgroundColor: isFull ? '#EF4444' : '#6366F1',
+                      backgroundColor: isFull ? tokens.statusDestructive : tokens.accentPrimary,
                     },
                   ]}
                 />
               </View>
               {isFull && (
                 <View style={styles.waitlistBanner}>
-                  <Ionicons name="time-outline" size={14} color="#F59E0B" />
-                  <Text style={styles.waitlistBannerText}>
+                  <Ionicons name="time-outline" size={14} color={tokens.statusWarning} />
+                  <Text style={[styles.waitlistBannerText, { color: tokens.statusWarning }]}>
                     Event full — New RSVPs will join the priority waitlist.
                   </Text>
                 </View>
@@ -361,24 +350,23 @@ export default function EventDetailScreen() {
             </View>
           )}
 
-          {/* Description */}
           <View style={styles.descriptionContainer}>
-            <Text style={styles.descSectionTitle}>About This Event</Text>
-            <Text style={styles.descriptionText}>
+            <Text style={[styles.descSectionTitle, { color: tokens.textSecondary }]}>About This Event</Text>
+            <Text style={[styles.descriptionText, { color: tokens.textPrimary }]}>
               {event.description || 'No description provided.'}
             </Text>
           </View>
         </View>
       </ScrollView>
 
-      {/* STICKY RSVP FOOTER */}
-      <View style={[styles.stickyFooter, { backgroundColor: scheme.surface, borderTopColor: scheme.border }]}>
+      <View style={[styles.stickyFooter, { backgroundColor: tokens.bgSurface, borderTopColor: tokens.borderHairline }]}>
         <View style={styles.rsvpButtonGroup}>
           <TouchableOpacity
             style={[
               styles.rsvpBtn,
-              { backgroundColor: scheme.background, borderColor: scheme.border },
-              currentRsvp === 'going' && styles.rsvpBtnActiveGoing,
+              currentRsvp === 'going'
+                ? { backgroundColor: tokens.statusSuccess, borderColor: tokens.statusSuccess }
+                : { backgroundColor: tokens.bgApp, borderColor: tokens.borderHairline },
             ]}
             onPress={() => handleUpdateRsvp('going')}
             activeOpacity={0.8}
@@ -386,13 +374,12 @@ export default function EventDetailScreen() {
             <Ionicons
               name={currentRsvp === 'going' ? 'checkmark-circle' : 'checkmark-circle-outline'}
               size={18}
-              color={currentRsvp === 'going' ? '#FFFFFF' : '#10B981'}
+              color={currentRsvp === 'going' ? tokens.accentOnPrimary : tokens.statusSuccess}
             />
             <Text
               style={[
                 styles.rsvpBtnText,
-                { color: scheme.textSecondary },
-                currentRsvp === 'going' && styles.rsvpBtnTextActive,
+                { color: currentRsvp === 'going' ? tokens.accentOnPrimary : tokens.textPrimary },
               ]}
             >
               {isWaitlisted ? 'Waitlisted' : 'Going'}
@@ -402,8 +389,9 @@ export default function EventDetailScreen() {
           <TouchableOpacity
             style={[
               styles.rsvpBtn,
-              { backgroundColor: scheme.background, borderColor: scheme.border },
-              currentRsvp === 'interested' && [styles.rsvpBtnActiveInterested, { backgroundColor: primaryColor, borderColor: primaryColor }],
+              currentRsvp === 'interested'
+                ? { backgroundColor: tokens.accentPrimary, borderColor: tokens.accentPrimary }
+                : { backgroundColor: tokens.bgApp, borderColor: tokens.borderHairline },
             ]}
             onPress={() => handleUpdateRsvp('interested')}
             activeOpacity={0.8}
@@ -411,13 +399,12 @@ export default function EventDetailScreen() {
             <Ionicons
               name={currentRsvp === 'interested' ? 'star' : 'star-outline'}
               size={18}
-              color={currentRsvp === 'interested' ? '#FFFFFF' : primaryColor}
+              color={currentRsvp === 'interested' ? tokens.accentOnPrimary : tokens.accentPrimary}
             />
             <Text
               style={[
                 styles.rsvpBtnText,
-                { color: scheme.textSecondary },
-                currentRsvp === 'interested' && styles.rsvpBtnTextActive,
+                { color: currentRsvp === 'interested' ? tokens.accentOnPrimary : tokens.textPrimary },
               ]}
             >
               Interested
@@ -426,16 +413,15 @@ export default function EventDetailScreen() {
 
           {currentRsvp !== 'none' && (
             <TouchableOpacity
-              style={[styles.cancelRsvpBtn, { backgroundColor: scheme.background, borderColor: scheme.border }]}
+              style={[styles.cancelRsvpBtn, { backgroundColor: tokens.bgApp, borderColor: tokens.borderHairline }]}
               onPress={() => handleUpdateRsvp('none')}
             >
-              <Ionicons name="close" size={16} color={scheme.textMuted} />
+              <Ionicons name="close" size={16} color={tokens.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
-      {/* Zoomable Flyer Modal */}
       <Modal
         visible={flyerZoomed}
         transparent
@@ -443,10 +429,7 @@ export default function EventDetailScreen() {
         onRequestClose={() => setFlyerZoomed(false)}
       >
         <View style={styles.zoomedOverlay}>
-          <TouchableOpacity
-            style={styles.closeZoomBtn}
-            onPress={() => setFlyerZoomed(false)}
-          >
+          <TouchableOpacity style={styles.closeZoomBtn} onPress={() => setFlyerZoomed(false)}>
             <Ionicons name="close-circle" size={32} color="#FFFFFF" />
           </TouchableOpacity>
           {Boolean(event.flyer_image_url) ? (
@@ -459,7 +442,6 @@ export default function EventDetailScreen() {
         </View>
       </Modal>
 
-      {/* Push Announcement Composer Modal */}
       <Modal
         visible={showAnnouncementModal}
         transparent
@@ -467,23 +449,26 @@ export default function EventDetailScreen() {
         onRequestClose={() => setShowAnnouncementModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: tokens.bgSurface, borderColor: tokens.borderHairline }]}>
             <View style={styles.modalHeader}>
               <View>
-                <Text style={styles.modalTitle}>Day-of Announcement</Text>
-                <Text style={styles.modalSub}>
-                  Targets {event.going_count + event.interested_count} Going & Interested attendees
+                <Text style={[styles.modalTitle, { color: tokens.textPrimary }]}>Day-of Announcement</Text>
+                <Text style={[styles.modalSub, { color: tokens.textSecondary }]}>
+                  Targets {event.going_count + event.interested_count} Going &amp; Interested attendees
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setShowAnnouncementModal(false)}>
-                <Ionicons name="close" size={24} color="#94A3B8" />
+                <Ionicons name="close" size={24} color={tokens.textSecondary} />
               </TouchableOpacity>
             </View>
 
             <TextInput
-              style={styles.announcementInput}
-              placeholder="e.g., We moved to Room 204! Free pizza arrived..."
-              placeholderTextColor="#64748B"
+              style={[
+                styles.announcementInput,
+                { backgroundColor: tokens.bgApp, borderColor: tokens.borderHairline, color: tokens.textPrimary },
+              ]}
+              placeholder="e.g., We moved to Room 204. Refreshments available..."
+              placeholderTextColor={tokens.textMuted}
               multiline
               numberOfLines={4}
               value={announcementMsg}
@@ -493,17 +478,18 @@ export default function EventDetailScreen() {
             <TouchableOpacity
               style={[
                 styles.sendAnnouncementBtn,
+                { backgroundColor: tokens.accentPrimary },
                 !announcementMsg.trim() && { opacity: 0.5 },
               ]}
               disabled={!announcementMsg.trim() || sendingAnnouncement}
               onPress={handleSendAnnouncement}
             >
               {sendingAnnouncement ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={tokens.accentOnPrimary} />
               ) : (
                 <>
-                  <Ionicons name="paper-plane" size={16} color="#FFFFFF" />
-                  <Text style={styles.sendAnnouncementBtnText}>Send Push Notification</Text>
+                  <Ionicons name="paper-plane-outline" size={16} color={tokens.accentOnPrimary} />
+                  <Text style={[styles.sendAnnouncementBtnText, { color: tokens.accentOnPrimary }]}>Send Push Notification</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -517,27 +503,22 @@ export default function EventDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   centered: {
     flex: 1,
-    backgroundColor: '#0F172A',
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorText: {
-    color: '#EF4444',
     fontSize: 16,
   },
   scrollContent: {
     paddingBottom: 110,
   },
   officerBar: {
-    backgroundColor: '#1E293B',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
   },
   officerMetrics: {
     flexDirection: 'row',
@@ -550,17 +531,15 @@ const styles = StyleSheet.create({
   },
   metricVal: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#818CF8',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   metricLbl: {
     fontSize: 11,
-    color: '#94A3B8',
   },
   metricDivider: {
     width: 1,
     height: 20,
-    backgroundColor: '#334155',
   },
   officerActions: {
     flexDirection: 'row',
@@ -572,13 +551,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#6366F1',
     paddingVertical: 8,
     borderRadius: 8,
     gap: 6,
   },
   officerBtnText: {
-    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -587,22 +564,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#818CF8',
     paddingVertical: 8,
     borderRadius: 8,
     gap: 6,
   },
   officerBtnSecondaryText: {
-    color: '#818CF8',
     fontSize: 12,
     fontWeight: '600',
   },
   flyerImage: {
     width: '100%',
     height: 260,
-    backgroundColor: '#1E293B',
   },
   zoomHint: {
     position: 'absolute',
@@ -624,7 +597,6 @@ const styles = StyleSheet.create({
   flyerPlaceholder: {
     width: '100%',
     height: 180,
-    backgroundColor: '#1E293B',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -641,19 +613,16 @@ const styles = StyleSheet.create({
   hostBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 16,
+    borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#334155',
     gap: 6,
   },
   hostAvatar: {
     width: 20,
     height: 20,
-    borderRadius: 10,
-    backgroundColor: '#334155',
+    borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -664,23 +633,20 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 9,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '600',
   },
   hostName: {
-    color: '#F8FAFC',
     fontSize: 12,
     fontWeight: '600',
   },
   collabX: {
-    color: '#818CF8',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 14,
   },
   title: {
     fontSize: 22,
-    fontWeight: '800',
-    color: '#F8FAFC',
+    fontWeight: '600',
+    letterSpacing: -0.4,
     lineHeight: 28,
   },
   perksRow: {
@@ -692,53 +658,46 @@ const styles = StyleSheet.create({
   perkBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(251, 191, 36, 0.15)',
+    borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 9999,
     gap: 4,
   },
   perkBadgeText: {
-    color: '#FBBF24',
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
     borderRadius: 12,
     padding: 12,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#334155',
     gap: 12,
   },
   infoIconBox: {
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: '#0F172A',
     justifyContent: 'center',
     alignItems: 'center',
   },
   infoMainText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#F8FAFC',
   },
   infoSubText: {
     fontSize: 12,
-    color: '#94A3B8',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   capacityCard: {
-    backgroundColor: '#1E293B',
     borderRadius: 12,
     padding: 14,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   capacityHeader: {
     flexDirection: 'row',
@@ -748,21 +707,19 @@ const styles = StyleSheet.create({
   capacityTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#F8FAFC',
   },
   capacityCount: {
     fontSize: 12,
-    color: '#94A3B8',
+    fontVariant: ['tabular-nums'],
   },
   progressBarBg: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#334155',
+    height: 6,
+    borderRadius: 9999,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 9999,
   },
   waitlistBanner: {
     flexDirection: 'row',
@@ -772,22 +729,19 @@ const styles = StyleSheet.create({
   },
   waitlistBannerText: {
     fontSize: 12,
-    color: '#F59E0B',
   },
   descriptionContainer: {
     marginTop: 20,
   },
   descSectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     marginBottom: 8,
   },
   descriptionText: {
     fontSize: 14,
-    color: '#E2E8F0',
     lineHeight: 22,
   },
   stickyFooter: {
@@ -795,11 +749,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#0F172A',
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
   },
   rsvpButtonGroup: {
     flexDirection: 'row',
@@ -811,38 +763,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
+    borderRadius: 8,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: '#334155',
     gap: 6,
   },
-  rsvpBtnActiveGoing: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
-  },
-  rsvpBtnActiveInterested: {
-    backgroundColor: '#D97706',
-    borderColor: '#D97706',
-  },
   rsvpBtnText: {
-    color: '#F8FAFC',
     fontSize: 14,
     fontWeight: '600',
-  },
-  rsvpBtnTextActive: {
-    color: '#FFFFFF',
   },
   cancelRsvpBtn: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: '#1E293B',
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
   },
   zoomedOverlay: {
     flex: 1,
@@ -862,13 +798,13 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#1E293B',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 1,
     padding: 20,
     paddingBottom: 40,
   },
@@ -880,21 +816,16 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#F8FAFC',
+    fontWeight: '600',
   },
   modalSub: {
     fontSize: 12,
-    color: '#94A3B8',
     marginTop: 2,
   },
   announcementInput: {
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#334155',
     padding: 12,
-    color: '#F8FAFC',
     fontSize: 14,
     minHeight: 100,
     textAlignVertical: 'top',
@@ -903,14 +834,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#6366F1',
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: 8,
+    paddingVertical: 13,
     marginTop: 16,
     gap: 8,
   },
   sendAnnouncementBtnText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },

@@ -1,21 +1,23 @@
+import { THEME_TOKENS } from './theme.ts';
+
 export const PERKS = {
   free_food: {
     id: 'free_food',
     label: 'Free Food',
-    icon: '🍕',
-    color: '#10B981',
+    iconName: 'utensils',
+    ionicon: 'restaurant-outline',
   },
   beginner_friendly: {
     id: 'beginner_friendly',
     label: 'Beginner Friendly',
-    icon: '🌱',
-    color: '#3B82F6',
+    iconName: 'sprout',
+    ionicon: 'leaf-outline',
   },
   limited_spots: {
     id: 'limited_spots',
     label: 'Limited Spots',
-    icon: '⏳',
-    color: '#F59E0B',
+    iconName: 'hourglass',
+    ionicon: 'hourglass-outline',
   },
 } as const;
 
@@ -34,32 +36,29 @@ export const DEFAULT_INTEREST_TAGS = [
   'Social & Greek Life',
 ] as const;
 
+const defaultLight = THEME_TOKENS.botanical.light;
+
 export const COLOR_TOKENS = {
   brand: {
-    primary: '#4F46E5', // Indigo 600
-    primaryLight: '#EEF2FF', // Indigo 50
-    primaryDark: '#3730A3', // Indigo 800
-    accent: '#06B6D4', // Cyan 500
-  },
-  amber: {
-    highlight: '#FEF3C7',
-    border: '#F59E0B',
-    text: '#B45309',
+    primary: defaultLight.accentPrimary,
+    primaryLight: defaultLight.accentSoftTint,
+    primaryDark: defaultLight.accentPrimaryHover,
+    accent: defaultLight.accentSecondary,
   },
   neutral: {
     white: '#FFFFFF',
-    bg: '#0F172A',
-    surface: '#1E293B',
-    surfaceMuted: '#334155',
-    textPrimary: '#F8FAFC',
-    textSecondary: '#94A3B8',
-    border: '#334155',
+    bg: defaultLight.bgApp,
+    surface: defaultLight.bgSurface,
+    surfaceMuted: defaultLight.bgElevated,
+    textPrimary: defaultLight.textPrimary,
+    textSecondary: defaultLight.textSecondary,
+    border: defaultLight.borderHairline,
   },
   status: {
-    going: '#10B981', // Emerald
-    interested: '#6366F1', // Indigo
-    waitlisted: '#F59E0B', // Amber
-    hidden: '#64748B', // Slate
+    going: defaultLight.statusSuccess,
+    interested: defaultLight.accentPrimary,
+    waitlisted: defaultLight.statusWarning,
+    hidden: defaultLight.textMuted,
   },
 } as const;
 

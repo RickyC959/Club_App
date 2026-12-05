@@ -28,7 +28,7 @@ describe('Layer 2: Web Client & Server Action Integration', () => {
 
     assert.strictEqual(res.response.status, 401);
     assert.ok(res.error, 'Error object should be populated');
-    assert.strictEqual((res.error as any).detail, 'Token has expired');
+    assert.strictEqual(((res as any).error as any).detail, 'Token has expired');
   });
 
   // Prevents Next.js Server Actions or components from swallowing 403 Forbidden errors when non-officers mutate events
@@ -57,7 +57,7 @@ describe('Layer 2: Web Client & Server Action Integration', () => {
 
     assert.strictEqual(res.response.status, 403);
     assert.ok(res.error);
-    assert.match((res.error as any).detail, /officer/);
+    assert.match(((res as any).error as any).detail, /officer/);
   });
 
 });
